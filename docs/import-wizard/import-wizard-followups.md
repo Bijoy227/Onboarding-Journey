@@ -1,0 +1,36 @@
+# Import Wizard — Follow-ups
+
+**Started:** 2026-11-22 · Things deliberately left for later, and issues found outside this ticket.
+
+**Rule (IW-D15):** issues outside CS-1292 become separate tickets, but **no Jira tickets are created from here**. They are tracked in this file. Whoever raises a ticket adds its key in the "Ticket" column.
+
+---
+
+## 1. Issues found outside this ticket (Q55)
+
+Found during discovery on 2026-11-21. Details in [discovery §11](import-wizard-discovery.md#11-found-along-the-way-outside-this-ticket).
+
+| # | Issue | Where | Risk | Verified | Ticket |
+|---|---|---|---|---|---|
+| F1 | `datahub/import/unified/retailer` and `/store` are `[AllowAnonymous]` and **write data** | BE `Hosts/API/Controllers/Modules/DataHub/DataHubController.cs:54-74` | High: anyone can write retailer and store data | By hand | — |
+| F2 | `banners/promorules/import` has no auth attribute | BE `BannersController.cs:419`, already listed in `tests/API.Test/Authorization/bare-endpoints-baseline.txt` | High | Listed in the baseline | — |
+| F3 | The Brand sample file uses `BrandExportDTO` headers, which `GetRecords<BrandImportDTO>` would reject | BE `ExportSampleFileRequest.cs`, Brand case | Low: users get a sample they can't import | Scan only; recheck first | — |
+| F4 | The webcrawler has committed `.env.*` files with AWS key-like values | `caboodle.webcrawler` | High: rotate keys and remove the files from history | Scan | — |
+| F5 | The webcrawler returns public-read S3 URLs | `caboodle.webcrawler` | Medium | Scan | — |
+| F6 | The BE calls `api/v1/kehe/supplier-brands`, which exists only on crawler `origin/staging`, not on `main` (prod) | BE `CrawlerClient`; crawler branches | Medium: fails in prod if the BE side ships first | By hand | — |
+| F7 | Crawler staging and prod read `.env.development` | crawler deploy | Medium | Scan | — |
+| F8 | `appsettings.*.json` in the BE hold plain-text secrets | BE | Already known | — | — |
+
+## 2. Deferred inside the Import Wizard
+
+| # | Item | Why it waits | Revisit when |
+|---|---|---|---|
+| L1 | UPC with a lost leading zero: pad or reject (Q30) | Rejecting is safe; padding is a guess | After real files show how often it happens |
+| L2 | Admin-only escape hatch: a Claude-written script run in the sandbox for files the recipe can't express (Q23) | Not needed until real files show it | The "couldn't express" log shows repeated cases |
+| L3 | Error report in the user's own layout (Q21) | The importer's error file is enough for v1 | Brand rollout, or CS-1276 |
+| L4 | Sync-importer targets (Brand Products and others) need an adapter (Q20) | Not in v1 | Second slice |
+| L5 | Merge the wizard's Claude client with Ask Caboodle's `ILlmClient` into a shared building block (Q34) | The other session is working in those files | Ask Caboodle work settles |
+| L6 | Brand rollout: "Import Wizard" IAM module, per-organization AI switch, AI notice on the upload screen, per-organization daily cap (Q41, Q43, Q46, Q47) | v1 is platform admins only | Pilot proven |
+| L7 | S3 lifecycle rule on `imports/wizard/` as a safety net (Q13) | Needs DevOps | Before production |
+| L8 | Can a sandbox container be deleted before Anthropic's 30-day reuse window ends (Q42)? | To check during the build | Sandbox package |
+| L9 | CS-1276 §8.2: one line saying saved recipes live in the shared `MappingProfiles` (Q49) | The owner's document | Before CS-1276 starts |

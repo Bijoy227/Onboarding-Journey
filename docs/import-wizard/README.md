@@ -1,0 +1,43 @@
+# Import Wizard
+
+An AI-assisted import:
+1. The user uploads their own CSV or XLSX, however messy.
+2. Claude studies the file and proposes a **recipe**: where the table is, which rows to skip, which column feeds which field, and how values are converted. Claude never produces the row data itself.
+3. The user approves the recipe.
+4. Caboodle's own code applies the recipe to every row. Checks reconcile rows and totals, and the result is written in the exact template layout.
+5. The **existing** importer runs on it, unchanged.
+
+The approved recipe is saved, so the next file with the same layout needs no AI call.
+
+**Status (2026-11-22):**
+- **Jira: CS-1292.**
+- Every question has been answered (decisions IW-D1–IW-D15). The main ones:
+  - the recipe approach;
+  - .NET only;
+  - Master-data Contacts first, for platform admins only;
+  - saved recipes are platform-wide;
+  - Ask Caboodle's API key is shared.
+- Next: the implementation plan, then the BE worktree. There is no code yet.
+- **Waiting on the owner:** 5–10 real messy files (Q53).
+
+## Files
+
+| File | What it holds |
+|---|---|
+| [import-wizard-questions.md](import-wizard-questions.md) | Every question by category, with the recommendation and the **owner's answer** (2026-11-22) |
+| [import-wizard-followups.md](import-wizard-followups.md) | Items deliberately left for later, and issues found outside this ticket. Tracked here; no Jira tickets are created |
+| [import-wizard-decisions.md](import-wizard-decisions.md) | The agreed approach, the recipe design, the checks, the Claude and sandbox design, the reasoning behind each question, and the decisions log |
+| [import-wizard-ai-cost.md](import-wizard-ai-cost.md) | How AI cost is estimated, recorded, capped and reconciled, plus the paid comparison. The platform pays for now |
+| [import-wizard-discovery.md](import-wizard-discovery.md) | What the BE, both FEs, the Python crawler and the Python Boilerplate have today, plus answers to architecture §20 |
+| [import-wizard-architecture-v2.md](import-wizard-architecture-v2.md) | The proposed architecture as received. Unchanged; deviations are recorded in the decisions file |
+
+## Related
+
+- **CS-1276 generic DSR upload analysis:** `D:\Fork\Caboodle BE Repository\caboodle.backend\caboodle\docs\business\CS-1276-generic-dsr-upload-analysis.md`. It is untracked in the BE working tree. It overlaps heavily with this work; see decisions IW-Q2.
+- **Ask Caboodle docs:** [../ask-caboodle/](../ask-caboodle/). The price list and the budget pattern come from there.
+
+## Working setup
+
+- **BE (planned):** a worktree at `D:\Fork\Caboodle BE Repository\caboodle.backend-import-wizard`, branch `feature/CS-1292-import-wizard` from `feature/ask-caboodle`. Created once the plan is approved.
+- **Docs:** this folder, in the main Onboarding-Journey tree with no worktree.
+- **FE:** Claude builds the screens (Q51), in caboodle.admin first, once the BE contracts exist. The recipe review screens are new.

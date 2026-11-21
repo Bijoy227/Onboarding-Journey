@@ -1,0 +1,439 @@
+# Import Wizard — Decisions and Proposals
+
+**Date:** 2026-11-21, updated 2026-11-22 · **Status:** every question answered on 2026-11-22 (decisions IW-D1–IW-D15 in the [log](#decisions-log)). Next: the implementation plan.
+**Builds on:** [import-wizard-discovery.md](import-wizard-discovery.md), [import-wizard-architecture-v2.md](import-wizard-architecture-v2.md), [import-wizard-ai-cost.md](import-wizard-ai-cost.md).
+
+**The question list with the owner's answers is in [import-wizard-questions.md](import-wizard-questions.md).** This file holds the reasoning and the details behind them. Question IDs are the same in both files. Later items and issues outside this ticket are tracked in [import-wizard-followups.md](import-wizard-followups.md).
+
+---
+
+## Agreed approach (IW-D1, IW-D2)
+
+The goal is to handle complex CSV and XLSX layouts **without letting wrong data in silently**.
+
+**Three ways to use Claude were compared on 2026-11-22:**
+
+| | 1. Whole file in the prompt; Claude types out the rows | 2. Claude converts the file itself in Anthropic's sandbox | 3. Claude writes a recipe, our code applies it, our checks verify it |
+|---|---|---|---|
+| Messy layouts | Good | Very good | Very good: Claude can still explore the file in the sandbox |
+| Silent mistakes | **High.** A dropped row or one changed UPC digit passes every check | Medium. Code copies the values, but Claude decides alone about blanks, odd rows and date formats | **Low.** Every row is accounted for and every skip has a reason |
+| Same file twice, same result | No | Not guaranteed | Yes |
+| Cost per file (rough) | About $5 for 5,000 rows × 20 columns on Sonnet 5.5, **every upload** | About $0.10–0.30 | About $0.10–0.30 for a new layout, **$0 for repeats** |
+| Speed | Likely over an hour (one reply holds roughly 1,600 such rows) | 30 s – 2 min | AI step 30 s – 2 min; applying the recipe takes seconds |
+
+**IW-D1: option 3, the recipe approach.**
+1. **Claude studies the file.** Clean files: Claude sees the headers and up to 20 sample rows. Messy files: Claude explores a trimmed copy in Anthropic's code-execution sandbox, using Python there.
+2. **Claude returns a recipe, never row data.** [The recipe](#the-recipe-iw-d1) describes where the table is, which rows to skip, which column feeds which field, and how values are converted.
+3. **The user approves the recipe**, shown in plain words with a preview.
+4. **Our code applies the recipe to every row.** It is deterministic, and the recipe is saved, so the next file with the same layout makes no AI call.
+5. **[Checks](#checks-that-keep-bad-data-out) reconcile the result**, then the existing importer runs unchanged.
+
+The architecture document's own rule says the same thing (§9 "Extraction rule"): AI may identify sheets, row ranges, header rows and column relationships, while code extracts the real cell values.
+
+**IW-D2: .NET only, with no Python service of ours.**
+- Claude's sandbox already has the Python data tools (pandas, openpyxl, dateutil) for the step that needs them: understanding a messy file.
+- Applying a recipe is simple row-by-row work that .NET does well.
+- The Python Boilerplate was reviewed (discovery §7.1). It would make a Python service easier to start, but option 3 doesn't need one.
+- **One case would bring Python back:** PDF imports. That is not in scope.
+
+This answers the old IW-Q1.
+
+---
+
+## Proposed v1 scope (for orientation)
+
+**In v1:**
+- **Files:**
+  - CSV and XLSX; XLS and XLSB come free with the reader (IW-Q11).
+  - Several sheets, a header below row 1, multi-row headers, merged cells, blank or repeated header rows, notes and footers.
+- **Recipe:**
+  1. A saved recipe is matched automatically.
+  2. Otherwise Claude proposes one: from headers and sample rows for clean files, or from the sandbox for messy files.
+  3. The user reviews it, changes it if needed and approves it.
+- **Applying and checking:**
+  - .NET applies the recipe and writes the file in the exact template layout.
+  - The checks reconcile rows and totals and re-read the generated file with the importer's own reader.
+  - A preview with counts is shown.
+- **Import:** confirmation runs the **existing background importer** unchanged. Its status, counts and error file are reused.
+- **Sessions:** a session list with resume.
+- **Cost:** an AI cost ledger, a platform budget and an admin usage view.
+- **Operations:** a cleanup job, a feature flag, a kill switch and an AI-only kill switch.
+
+**Not in v1:**
+- DSR (KeHE/UNFI/generic), which comes through CS-1276 (IW-Q2);
+- targets whose importer is synchronous (discovery §2.2);
+- an error report in the user's original layout;
+- a Claude-written script for files the recipe can't express (IW-Q23);
+- PDF.
+
+---
+
+## The recipe (IW-D1)
+
+A recipe is a small JSON document. Claude proposes it, the user approves it, and the .NET engine applies it. It is stored in `MappingProfiles` (IW-Q2), whose Layout / Columns / FileValues shape fits it directly.
+
+### What a recipe holds (proposed operations, IW-Q22)
+
+| Part | Operations |
+|---|---|
+| **Where the table is** | Sheet; header row or rows (multi-row headers are joined); first data row; where data ends: first blank row, a row matching a text such as "Total", or the last row |
+| **Rows to skip** | Blank rows, repeated header rows, rows matching a text or pattern, subtotal rows. Every skipped row is counted under the rule that skipped it |
+| **Shape** | Fill down (grouped rows, merged cells); month columns turned into rows; append several sheets that share the same layout |
+| **Column → field** | Copy; combine columns with a separator; split by a separator or position; constant value (file-level value, e.g. period or source); default when blank |
+| **Value conversion** | Trim; case; value map (`Y`/`N` → true/false, `Calif.` → `CA`); date with an **explicit** format (`dd/MM/yyyy`) or Excel serial date; number with explicit thousands and decimal separators, currency symbols, negatives in parentheses, percent; ID or UPC **kept as text** |
+
+**Not in the recipe:** lookups against the database (the importer resolves names to IDs, as today), formulas, joins across sheets, and free-form code.
+
+**Example (illustrative field names, not the real Contacts template):**
+
+```json
+{
+  "recipeVersion": 1,
+  "target": "MasterData.Contact",
+  "table": { "sheet": "Contacts 2026", "headerRows": [3, 4], "firstDataRow": 5, "end": { "rule": "firstBlankRow" } },
+  "skip": [ { "rule": "firstCellStartsWith", "value": "Total" } ],
+  "fileValues": {},
+  "columns": [
+    { "field": "[*] Email", "from": ["E-mail address"], "ops": ["trim", "lowercase"] },
+    { "field": "[*] First Name", "from": ["Name"], "ops": [{ "split": { "separator": ",", "part": 2 } }, "trim"] },
+    { "field": "Last Name", "from": ["Name"], "ops": [{ "split": { "separator": ",", "part": 1 } }, "trim"] },
+    { "field": "Phone", "from": ["Tel."], "ops": ["asText"] }
+  ],
+  "formats": { "date": "dd/MM/yyyy", "decimalSeparator": "." }
+}
+```
+
+### When a file doesn't fit (IW-Q23)
+
+- **v1:** the wizard says plainly which part it couldn't express. The user fixes the file or maps by hand. Each case is logged, and the most common ones become new operations.
+- **Later, if real files show the need:** an admin-only escape hatch where Claude writes a one-off script that runs in the sandbox on the file. Its output goes through the same checks. We never run that script on our own servers.
+
+### Saved recipes (IW-Q10, IW-Q24, IW-Q27)
+
+- **Saving:** after approval, the user can save the recipe under a name.
+- **Scope: platform-wide (IW-D4, the owner's answer to Q24).**
+  - Any user importing to the same target can reuse any saved recipe.
+  - Each recipe records who created it (`CreatedBy`) and their organization (`OrganizationID`).
+  - Each session records the recipe and version it used, so usage can be reported per organization and per user.
+- **Only layout is shared, never data:**
+  - File-level values (e.g. period or source) are entered per upload and are not saved in the recipe.
+  - Value maps are saved. They can contain names from the creator's data, so when a user from another organization reuses a recipe, its value maps are shown in review for confirmation.
+- **Several matches:** when more than one saved recipe matches the headers, the wizard picks:
+  1. the newest from the user's own organization;
+  2. then the most used platform-wide.
+
+  The user can switch to another match in review.
+- **Reuse:** a saved recipe is reused only when the headers match exactly (header signature) and the checks pass. Otherwise the file goes back to recipe review.
+- **Repeats make no AI call.** That is the biggest cost lever, and it makes repeat imports identical.
+- **Never silent:** a matched recipe still shows the preview and counts, and needs one confirm click.
+- **Versions:** recipes are versioned, and each session records the version it used.
+  - Editing a saved recipe creates a new version.
+  - Once brand users have access: a user from another organization who changes a recipe saves a new recipe, not a new version of someone else's.
+
+### What the user can change (IW-Q25, IW-Q26)
+
+- Column → field, header rows, where the data ends, skip rules, date and number formats, file-level values.
+- "Ask Claude again" with a note, capped per session (IW-Q43).
+- Anyone with the target's own import permission can approve. The user, time and recipe version are recorded.
+
+---
+
+## Checks that keep bad data out
+
+These run after the recipe is applied and before the importer, on every import, including saved recipes.
+
+| Check | What it catches | On failure |
+|---|---|---|
+| **Row accounting.** Every source row in the data range ends up as exactly one of: written, skipped by a named rule, or rejected with a reason. With month columns turned into rows, the count is per source row × month column | Dropped or duplicated rows | Import stops: it's a bug (IW-Q31) |
+| **Totals.** For each number field mapped from one source column, the source total equals output total plus skipped total | Dropped, duplicated or wrongly parsed numbers | Import stops (IW-Q31) |
+| **Round trip.** The generated CSV is re-read with the importer's own reader (`FileExportHelper.GetRecords<T>`) and compared with the engine's rows | Header or escaping problems in the generated file | Import stops |
+| **IDs as text.** IDs and UPCs are never parsed as numbers | Lost leading zeros, rounding | — |
+| **Damaged IDs.** Scientific notation (`1.23E+11`) or a value ending in `.0` | Digits Excel already lost | Row rejected with a clear message (IW-Q33). Lost leading zero on a UPC: reject or pad (IW-Q30) |
+| **Dates.** The recipe states the format explicitly, and the engine checks **every value in the column** against it. The format is worked out from all rows: one value with a part over 12 settles it. Real Excel date cells carry no day/month question at all. Other date columns in the file and a saved recipe for the layout also count | Wrong month | A value that doesn't fit the format sends the file back to recipe review. The user is asked only when the whole column can't tell (every value ≤ 12 in both parts), and the answer is saved with the recipe (IW-Q32) |
+| **Required fields.** A required field is blank after the recipe is applied | Rows the importer would reject anyway | Listed before import |
+| **Rejection threshold.** Share of rows rejected or skipped by an unexpected rule | A wrong recipe | Over 10 %: back to recipe review. Otherwise rows are listed and the user confirms (IW-Q28) |
+| **Existing importer validation** | Business rules, duplicates | Unchanged. Good rows import, the rest go to the error file (IW-Q29) |
+
+---
+
+## Claude and the sandbox
+
+### Two paths (IW-Q36)
+
+| Path | When | What Claude gets |
+|---|---|---|
+| **Simple** | The detector finds one clear table and header | Target fields, source headers, at most 20 sample rows with cells cut to 200 characters. One call, no sandbox |
+| **Sandbox** | The detector is unsure, or the file has multi-row headers, merged cells or several tables, or the simple path's recipe fails the checks | The target fields plus a **trimmed copy** of the file (first 200 and last 50 rows of each sheet, merged cells kept) uploaded through the Files API. Claude explores it with Python in Anthropic's sandbox (no internet; at most 10 turns and 3 minutes) and returns the recipe |
+
+- **Both paths return only a recipe.** Code Claude ran in the sandbox stays there; we never run it.
+- The AI step runs in a Hangfire job, and the screen polls. The sandbox path can take a minute or two.
+
+### Output contract (IW-Q16)
+
+- A JSON recipe, checked against our schema. Structured outputs are used where the API supports them with the sandbox; our own validation runs either way.
+- It may name only real source columns, real target fields and operations from the list. Anything else is rejected, with one retry.
+- **Sheet text is untrusted data, never instructions.** In the sandbox the worst case is a wrong recipe: the sandbox has no internet, Claude's output is only a recipe, and the checks plus the user's review stand between it and the importer.
+- **AI never approves a recipe.**
+
+### Client code (IW-Q34)
+
+- A small client owned by the wizard, in its own folder, using the Anthropic SDK directly.
+  - The pinned SDK **12.55.0 already has** the code-execution tool types (up to `CodeExecutionTool20260521`), container-upload blocks and the Files API (`FileUploadParams`). This was checked in the package, so no SDK upgrade is needed.
+  - It reuses `ModelPrices` and `LlmUsage` from Intelligence, so there is one price list.
+  - It uses **Ask Caboodle's API key** (IW-Q35, the owner's answer), read from the same setting (`IntelligenceSettings.ClaudeApiKey`).
+  - The two features share the key's rate limits. The wizard's AI step runs in a background job and retries with back-off on a rate-limit reply, so a busy moment never fails an import.
+- Ask Caboodle's `ILlmClient` stays untouched for now, because the other session is working in those files. The two clients can be merged into a shared building block later, in coordination with that work.
+
+### Model (IW-Q37)
+
+The paid comparison decides (IW-Q54). Likely Haiku 5.5 for the simple path and Sonnet 5.5 for the sandbox, with Opus 5.5 only if both miss. The cost per path is in [import-wizard-ai-cost.md](import-wizard-ai-cost.md).
+
+---
+
+## Customer data sent to Anthropic
+
+Decided as IW-D7 on 2026-11-22.
+
+| What | Decision |
+|---|---|
+| Prompt (simple path) | Target fields, headers, at most 20 sample rows |
+| Sandbox upload | **Approved as a trimmed copy** (first 200 + last 50 rows per sheet) through the Files API (IW-Q38, IW-Q39) |
+| After the AI step | The uploaded copy is deleted through the Files API (IW-Q42). Anthropic's docs say a container is kept for 30 days for reuse; whether it can be deleted earlier is to be checked during the build |
+| Account settings | No zero-data-retention setting or contract limit known to the owner (IW-Q40). The build still checks that code execution and the Files API work on our key |
+| Users | A one-line notice on the upload screen before brand rollout (IW-Q41) |
+
+If the sandbox is ever switched off, the wizard still works: Claude uses the simple path, and messy files need more manual recipe editing.
+
+---
+
+## Former blocking questions (decided 2026-11-22)
+
+### IW-Q2 — How does the wizard relate to CS-1276 (generic DSR)?
+
+CS-1276 already designs the same front half:
+- read the file → check the layout → map with confidence hints → preview → confirm → history;
+- saved mapping profiles;
+- AI suggestions only.
+
+Building both separately would mean two wizards, two readers and two profile stores.
+
+**Recommendation: the Import Wizard builds the shared intake core once, and CS-1276 plugs in later.**
+
+The wizard owns:
+- the reader and layout detector;
+- sessions and history;
+- the recipe review API and UI;
+- AI recipes;
+- `MappingProfiles`, holding saved recipes in CS-1276's shape: Layout / Columns / FileValues as jsonb, `HeaderSignature`, versions, and a nullable `BrandID` for shared recipes.
+
+CS-1276 later adds:
+- `DataSources`;
+- normalisation (GTIN-14, units, periods, geography);
+- resolution;
+- the sales fact writers and the review queue.
+
+It registers DSR as a wizard target.
+
+**The seam that keeps DSR possible later:**
+1. **Target registry.** A target is a key, a scope (platform, brand or organization), a permission, its fields, file-level parameters and a **handoff kind**.
+2. **Handoff kinds:**
+   - `TemplateFile`, in v1: generate a CSV in the existing template and run the existing job;
+   - `CanonicalRows`, added by CS-1276: typed rows passed to its normalise → resolve → commit pipeline.
+3. **File-level values are supported from v1.** These are constants not present as columns, e.g. period, retailer or source. DSR cannot start without month, year and source.
+4. **The result model has a "needs review" count** next to success, failed and skipped. It is 0 for v1 targets.
+5. **The wizard never registers** KeHE, UNFI, `DistributorReportFileUpload` or the legacy DSR endpoints. **DSR rows are written only through CS-1276.**
+6. **Names stay clear of CS-1276's plans.** The wizard's recipe store *is* the `MappingProfiles` CS-1276 adopts, so CS-1276 §8.2 needs a one-line update (IW-Q49). `/salesuploads` and `/datasources` stay CS-1276's.
+
+The recipe approach suits CS-1276 well: distributor reports repeat monthly in the same layout, so after the first month they reuse a saved recipe at no AI cost.
+
+Architecture §3 ("canonical Distributor Sales Record template and process") is therefore **CS-1276's scope**, not this project's.
+
+**Decided (IW-D11):**
+- Agreed.
+- CS-1276 comes after the wizard (IW-Q48), so nobody builds it in parallel and the wizard defines the shared core.
+- The owner updates CS-1276 §8.2 (IW-Q49).
+
+### IW-Q3 — First vertical slice: which target, in which app?
+
+The first slice should have:
+- a background importer, so no handler changes;
+- a low cost if a recipe is wrong;
+- realistically messy customer files.
+
+| Option | App | Importer | Risk if mapped wrong | Notes |
+|---|---|---|---|---|
+| **A. Master-data Contacts** (recommended) | caboodle.admin | Background (moduleType 6) | Low: insert-only, rejects duplicate email or phone per brand | 9 columns. Contact lists come in every shape. Internal users first |
+| B. Master-data ProductSpec | caboodle.admin | Background (9) | **High**: upserts by UPC across **all brands** | 30 columns, the best mapping test, but a bad recipe overwrites other brands' products |
+| C. Monthly Report Actual | caboodle.web | Background, brand-scoped | Medium: deletes matching actuals, then inserts | Wide layout (month columns), which tests turning columns into rows. Brand users |
+| D. Brand Products | caboodle.web | **Sync**, so an adapter is needed first | Medium: upserts by UPC within the brand | Most customer value. Second slice candidate |
+
+**Recommendation:** A first, to prove the engine end to end with internal users. Then D or C as the first customer-facing target.
+
+**Decided (IW-D3):** A, Master-data Contacts, for platform admins only in v1 (IW-Q18).
+
+### IW-Q4 — Where the code lives in the BE
+
+- **A. DataHub module, new feature folder `ImportWizard/` (recommended).** It sits next to `ImportJobs`, where CS-1276 plans `SalesIngestion/`. Tables go in the `DataHub` schema. This follows your earlier preference for existing modules over new ones (Ask Caboodle lives in Intelligence).
+- B. A new module, `Modules.ImportWizard`. It is cleaner to switch off, but means more project plumbing and is less natural for CS-1276 to share.
+
+The Claude calls go through the wizard's own small client (IW-Q34), reusing Intelligence's price list.
+
+**Decided (IW-D12):** A, DataHub `ImportWizard/`.
+
+### IW-Q5 — AI budget and behaviour at the limit
+
+Details are in [import-wizard-ai-cost.md](import-wizard-ai-cost.md).
+
+**Decided (IW-D8):** all three as recommended below.
+
+1. What monthly platform budget should the wizard start with? Suggestion: **$25**, with alerts at 50 / 80 / 100 % to the existing Ask Caboodle alert list.
+   - On Sonnet 5.5, that covers roughly 100–250 messy new layouts (sandbox path) or 400–800 clean ones.
+   - Repeats are free, so it's plenty for an admin pilot. Revisit before brand rollout.
+2. Should it be a separate budget from Ask Caboodle's platform budget, or one shared AI budget? **Recommend separate.**
+3. What happens at 100 %? **Recommend: AI switches off, and the wizard keeps working** with saved recipes, name/synonym matching and manual recipe editing. A user is never blocked from importing.
+
+### IW-Q6 — Branch, worktree and release coupling
+
+**Plan:**
+- create a worktree at `D:\Fork\Caboodle BE Repository\caboodle.backend-import-wizard`;
+- name the branch `feature/CS-1292-import-wizard`, following the repo's `feature/CS-xxxx-<name>` convention;
+- base it on `feature/ask-caboodle` at its HEAD on the day we start (it was `0d09ed0e3` on 2026-11-22).
+
+**Coupling:** a branch from `feature/ask-caboodle` cannot reach develop, staging or production before Ask Caboodle does.
+
+**Decided (IW-D12):** Jira key **CS-1292**, based on `feature/ask-caboodle`. The coupling is accepted.
+
+---
+
+## Defaults (all agreed 2026-11-22)
+
+### Where we deviate from the architecture document
+
+| Architecture says | Proposal | Why |
+|---|---|---|
+| Python owns extraction, AI and conversion (§9, §22) | .NET applies recipes. Claude studies messy files with Python in Anthropic's sandbox. No Python service of ours (IW-D2) | The only Python service isn't suitable, and .NET already has everything else. Same choice as CS-1276 |
+| AI suggests column mappings; Python applies an approved transformation registry (§5 steps 5–6) | AI proposes a whole **recipe** (layout, mapping, conversions) that the user approves and .NET applies, followed by reconciliation checks (IW-D1) | One reviewable object instead of separate layout and mapping steps. Same principle as §9 "Extraction rule" |
+| Presigned browser upload to S3 (§5 steps 1–2) | Existing chunked upload through the API | `useChunkedImport` and `UploadChunkAsync` exist. There is no presigned PUT today |
+| Python durable queue + checkpoints (§15) | Hangfire + a session table with checkpoints | Hangfire on Postgres is already durable |
+| Template registry from a shared contract (§10) | Generated by reflection over the importer's DTO `[Name]` attributes | The DTOs already are the single source of truth, so nothing can drift |
+| Canonical DSR template + handler in this project (§3) | CS-1276 builds it; the wizard provides the seam (IW-Q2) | Avoids two DSR paths |
+| 17-state machine (§6) | 10 states (IW-Q15) | Same guarantees, fewer transitions |
+| Python generates supplemental reports (§5 step 8) | Reuse the importer's error CSV, plus the wizard's own list of skipped and rejected rows | Enough for v1 |
+
+### IW-Q7 — Upload
+
+The wizard reuses the chunked upload: 5 MB parts, server-side S3 multipart, `useChunkedImport` on web. Its key prefix is `imports/wizard/{sessionId}/source/{guid}.{ext}`, with opaque names only.
+
+### IW-Q8 — Handoff to the existing importer
+
+On confirm, in one idempotent step:
+1. write the generated CSV to `imports/wizard/{sessionId}/generated/{guid}.csv`;
+2. create an `ImportJob` with `S3Key` set, `Status = Pending` and the target's `ModuleType`;
+3. enqueue the **same** job method the existing route uses (discovery §2.1).
+
+The session stores the `ImportJobId`; the "Importing" status is read from that job. A repeated confirm returns the same job.
+
+### IW-Q9 — Template registry
+
+Template definitions are built by reflection over the importer DTOs: header text, `[*]` = required, column order, property type. A small hand-written overlay per target adds what the DTO doesn't say:
+- description;
+- examples;
+- which fields are IDs (kept as text);
+- which number fields get a totals check;
+- date format.
+
+A unit test fails if a DTO header has no overlay entry, or the overlay names a header that doesn't exist. Before enqueueing, the generated file is run through `FileExportHelper.GetRecords<T>`, the importer's own gate.
+
+### IW-Q11 — Excel reader: ExcelDataReader
+
+It is a new MIT package. It streams rows, reads xlsx/xls/xlsb and exposes merged cells. This is the same choice and the same open sign-off as CS-1276 §11.2 Q2.
+- ClosedXML is already present but can't read xlsb and loads the whole workbook into memory.
+- This choice needs your sign-off for the new dependency.
+
+### IW-Q12 — Limits (configurable)
+
+| Limit | Value |
+|---|---|
+| File size | 50 MB |
+| Uncompressed XLSX | 500 MB (zip-bomb guard) |
+| Sheets | 50 |
+| Columns | 200 |
+| Data rows per import | 200,000 |
+| Rows in a prompt (simple path) | header plus at most 20 sample rows per table |
+| Cell text in a prompt | at most 200 characters |
+| Sandbox copy | first 200 + last 50 rows per sheet |
+| Sandbox session | at most 10 turns and 3 minutes |
+
+The file type is checked by its content, not its extension.
+
+### IW-Q13 — Retention and cleanup (configurable)
+
+| What | Kept until |
+|---|---|
+| Source file | the session reaches a terminal state or expires |
+| Copy uploaded to Anthropic | deleted as soon as the AI step ends (IW-Q42) |
+| Generated file | the importer finishes |
+| Error report | 7 days after completion. The link is re-signed on each request; today's links expire after 6 h |
+| Inactive session | 14 days, then `Expired` and its files are deleted. Session, recipe and audit rows are kept |
+
+A recurring Hangfire cleanup job does this; it is idempotent, records its state and retries. It also retries any failed Anthropic file deletion. An S3 lifecycle rule on `imports/wizard/` serves as a safety net and needs DevOps.
+
+Existing importers' files (`imports/…`) are out of scope; they have no cleanup today.
+
+### IW-Q14 — Feature flag and kill switch
+
+- A platform setting turns the wizard on or off, with an enable switch per target.
+- A separate setting turns AI off without turning the wizard off.
+- Turning the wizard off hides the entry points and refuses new sessions. Running imports finish.
+- Brand-side access later goes through a module slug or action (`RequireModule(ImportWizard, Import)`) **plus** the target's own permission (IW-Q46). The wizard never grants more than the existing import route does.
+
+### IW-Q15 — Session states
+
+```
+Uploading → Analyzing → RecipeReview → Preview → Importing → Completed | CompletedWithErrors | Failed
+                  └──── saved recipe matched ────┘
+Any state before Importing → Cancelled | Expired
+```
+
+- `Analyzing` covers reading, detection and the AI step (in a Hangfire job).
+- Transitions are checked in one place and recorded as events: actor, time, from and to, and the recipe version.
+- `Importing` and the terminal states can't be cancelled or expired.
+- `Completed` never re-runs.
+- Going back from Preview to RecipeReview, or asking Claude again, creates a new recipe version and never silently overwrites an approved one.
+
+### IW-Q17 — Tests
+
+- Unit tests:
+  - the reader and detector, against a set of messy workbooks;
+  - the recipe engine: each operation, plus whole files with a known right output;
+  - every check in [Checks](#checks-that-keep-bad-data-out), including deliberately broken recipes that must be caught;
+  - the recipe schema validator (what Claude may return);
+  - the registry/DTO drift test;
+  - the state machine;
+  - cleanup.
+- DB tests for the session, recipe and ledger tables.
+- A regression check that the existing import routes, templates and behaviour are untouched: no edits to those files, plus tests against the existing importer.
+- AI calls are behind a fake in tests.
+- **A real-file test set** (IW-Q53): each file with its approved recipe and expected output. It is rerun when the prompt or model changes. Paid runs only on your go-ahead.
+
+---
+
+## Decisions log
+
+| # | Decision | Date | Source |
+|---|---|---|---|
+| IW-D1 | **Recipe approach:** Claude returns a recipe, never row data. The user approves it, .NET applies it to every row, and checks reconcile rows and totals before the existing importer runs. Whole-file-in-prompt rejected (silent changed values, about $5 per file, slow). Claude converting the file itself (option 2) is not used for imports | 2026-11-22 | Owner, in chat |
+| IW-D2 | **.NET only:** no Python service of ours. Python runs only inside Anthropic's sandbox when Claude studies a messy file. Replaces IW-Q1 | 2026-11-22 | Owner, in chat |
+| IW-D3 | **Scope:** first target Master-data Contacts in caboodle.admin; platform admins only in v1; CSV and XLSX (XLS/XLSB free); no sync-importer targets; no error report in the user's own layout (Q3, Q18–Q21) | 2026-11-22 | Owner, questions file |
+| IW-D4 | **Recipe:** the proposed operation list, to be checked against real files; files the recipe can't express are reported and logged; saved recipes are **platform-wide** with `CreatedBy` and `OrganizationID`, reused on an exact header match, versioned, never applied without a confirm; what users can change and who approves as proposed (Q22–Q27, Q10) | 2026-11-22 | Owner, questions file |
+| IW-D5 | **Checks:** over 10 % rejected → back to review; follow the importer on partial failures; UPC with a lost leading zero rejected **for now, to be revisited**; row accounting, totals and round trip block; damaged IDs rejected; date format worked out from **every** value in the column, asking the user only when the whole column can't tell (Q28–Q33) | 2026-11-22 | Owner, questions file |
+| IW-D6 | **Claude:** wizard-owned client; **Ask Caboodle's API key shared**; sandbox only for messy files; recipe-only output contract; model chosen by the paid comparison (Q34–Q37, Q16) | 2026-11-22 | Owner, questions file |
+| IW-D7 | **Customer data:** trimmed copy to Anthropic's sandbox approved, deleted after the AI step; no retention or contract limit known; a user notice before brand rollout (Q38–Q42) | 2026-11-22 | Owner, questions file |
+| IW-D8 | **Cost:** $25 a month, separate from Ask Caboodle, AI off at 100 % while the wizard keeps working; caps as proposed; platform admins see cost, brand users never see dollars (Q5, Q43, Q44) | 2026-11-22 | Owner, questions file |
+| IW-D9 | **Access:** support access refused; brand side later through an "Import Wizard" IAM module plus the target's permission and a per-organization AI switch, off by default; feature flag, per-target switch and AI switch (Q45–Q47, Q14) | 2026-11-22 | Owner, questions file |
+| IW-D10 | **Files:** ExcelDataReader added; limits and retention as proposed; existing chunked upload (Q11–Q13, Q7) | 2026-11-22 | Owner, questions file |
+| IW-D11 | **DSR:** the wizard builds the shared intake core; **CS-1276 follows after the wizard**, with nobody building it in parallel; the owner updates CS-1276 §8.2 (Q2, Q48, Q49) | 2026-11-22 | Owner, questions file |
+| IW-D12 | **Code and branch:** DataHub `ImportWizard/`; **CS-1292**, branch `feature/CS-1292-import-wizard` from `feature/ask-caboodle`, worktree `caboodle.backend-import-wizard`; docs committed separately; handoff, registry and states as proposed (Q4, Q6, Q50, Q8, Q9, Q15) | 2026-11-22 | Owner, questions file |
+| IW-D13 | **Frontend:** Claude builds the screens, admin app first; the recipe review screen as proposed (Q51, Q52) | 2026-11-22 | Owner, questions file |
+| IW-D14 | **Testing:** the owner provides 5–10 real files kept outside the repo; the paid comparison runs only on an explicit "run the paid check"; the test plan as proposed (Q53, Q54, Q17) | 2026-11-22 | Owner, questions file |
+| IW-D15 | **Outside this ticket:** issues found during discovery become separate tickets, **tracked in the docs; no Jira tickets are created** (Q55) | 2026-11-22 | Owner, questions file |

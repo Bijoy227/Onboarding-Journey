@@ -1,0 +1,123 @@
+# Import Wizard — AI Cost Tracking
+
+**Date:** 2026-11-21, updated 2026-11-22 for the recipe approach (IW-D1) · **Status:** agreed 2026-11-22 (IW-D6, IW-D8). The key is shared with Ask Caboodle (Q35); the paid comparison waits for the owner's files and an explicit go-ahead (IW-D14).
+**Who pays:** the platform for now. Every call is still attributed to user, organization and brand, so moving to per-organization credits later (the Ask Caboodle pricing direction) needs no data migration.
+
+---
+
+## 1. Which steps call Claude
+
+Claude is used for one thing: **proposing a recipe** (decisions, [The recipe](import-wizard-decisions.md#the-recipe-iw-d1)). It never produces row data.
+
+| Step | When it runs | What Claude gets |
+|---|---|---|
+| **Recipe, simple path** | A clean file: the detector finds one clear table and header | Target fields, source headers, at most 20 sample rows with cells cut to 200 characters. One call |
+| **Recipe, sandbox path** | A messy file: the detector is unsure, multi-row headers, merged cells, several tables, or the simple path's recipe failed the checks | Target fields plus a trimmed copy of the file (first 200 + last 50 rows per sheet) in Anthropic's code-execution sandbox. Several turns |
+| **Ask again** | The user asks Claude again with a note | The previous recipe, the note and the same input as before. Capped per session |
+
+**No call at all when:**
+- a saved recipe matches the file's headers, which is **free and identical every time**;
+- the budget is exhausted or AI is switched off. The wizard then uses name/synonym matching, and the user edits the recipe by hand.
+
+## 2. What one import costs (estimate, to be measured)
+
+Prices are the ones in `ModelPrices.cs`, which match Anthropic's current list. Token counts are estimates from the prompt shape, not measurements.
+
+- **Simple path:** about 6–10k input tokens and 2–5k output, including thinking.
+- **Sandbox path:** about 4–8 turns. Each turn re-sends the growing conversation, so about 40–80k input in total, and 5–15k output.
+
+| Model | $/MTok in / out | Simple path | Sandbox path |
+|---|---|---|---|
+| Haiku 5.5 | 0.10 / 0.50 | ≈ $0.002–0.004 | ≈ $0.005–0.015 |
+| Sonnet 5.5 | 2 / 10 | ≈ $0.03–0.07 | **≈ $0.10–0.30** |
+| Opus 5.5 (only if both miss) | 4 / 20 | ≈ $0.06–0.14 | ≈ $0.25–0.60 |
+
+A repeat layout with a saved recipe costs **$0**.
+
+**Sandbox time.** Code execution is billed at $0.05 per hour after 1,550 free hours a month per Anthropic organization. A session uses a few minutes, so this is effectively $0. The free hours are shared with anything else in the organization that uses code execution.
+
+**Example month:** 500 new-layout files, half clean and half messy.
+- **Haiku 5.5:** ≈ $3.
+- **Sonnet 5.5:** ≈ $40–90.
+- Repeats are free on top of that.
+
+**Choosing the model.** The paid comparison (Q54) decides. The likely outcome is Haiku 5.5 for the simple path and Sonnet 5.5 for the sandbox, with Opus 5.5 only if both miss.
+
+**Caching and batching:**
+- **Prompt caching is worth it inside one sandbox session**, because each turn re-reads the same growing prefix. Across sessions it isn't worth it: the cache lasts 5 minutes and imports are infrequent.
+- The Batch API doesn't fit, because the user is waiting.
+
+## 3. What we record: one row per Claude call
+
+Table **`DataHub.ImportAiCalls`** (name follows IW-Q4):
+
+| Column | Notes |
+|---|---|
+| `ID`, `SessionID` | FK to the wizard session |
+| `Stage` | `Recipe` or `AskAgain` |
+| `Path` | `Simple` or `Sandbox` |
+| `Attempt`, `Outcome` | `Ok`, `InvalidOutput`, `FailedChecks`, `Refused`, `Error` or `Timeout`. Failed calls are billed too, so they are recorded |
+| `Model` | Exact model id |
+| `InputTokens`, `OutputTokens`, `CacheReadTokens`, `CacheWriteTokens`, `CacheWriteOneHourTokens` | From `LlmUsage`, the same shape as Ask Caboodle, summed over all turns of a sandbox session |
+| `SandboxTurns`, `SandboxSeconds` | Sandbox path only. `SandboxSeconds` only if the API reports it; this is to be checked |
+| `AnthropicFileId`, `FileDeletedOn` | Sandbox path only. Proves the uploaded copy was deleted (IW-Q42) |
+| `CostUsd` | Computed with the shared `ModelPrices`. **There is one price list** |
+| `AnthropicRequestId`, `LatencyMs` | For reconciliation and debugging |
+| `UserID`, `OrganizationID`, `BrandID`, `TargetKey` | Attribution for reports and future credits |
+| `PaidBy` | `Platform` for now |
+| `CreatedOn` | |
+
+The session row also keeps running totals (`AiCalls`, `AiCostUsd`), so lists don't need to sum the ledger. No sheet content is stored in the ledger, only counts and ids.
+
+## 4. Guards
+
+1. **Platform monthly budget for the wizard** (Q5): suggested **$25**.
+   - Alerts go out at 50 / 80 / 100 % as one log entry and one email to the existing alert list, the same pattern as `AskBudgetMonitor`.
+   - **At 100 %:** AI switches off for the rest of the month. The wizard keeps working with saved recipes, name/synonym matching and manual recipe editing.
+   - On Sonnet 5.5, $25 covers roughly 100–250 sandbox sessions or 400–800 simple ones. That's plenty for the admin pilot. Revisit before brand rollout.
+2. **Per-session cap** (Q43):
+   - 1 recipe call;
+   - plus one automatic step-up from the simple path to the sandbox;
+   - plus 2 "ask again";
+   - plus 1 retry on invalid output.
+
+   Beyond that, the user edits the recipe by hand.
+3. **Sandbox cap:** at most 10 turns and 3 minutes per session.
+4. **Per-organization daily cap** on AI-assisted sessions, e.g. 20 a day, so one tenant can't use up the platform budget. It applies once brand users get access, and not to platform admins.
+5. **Input caps:** sample rows, cell length, sandbox copy size and column count, as in decisions IW-Q12.
+6. **AI kill switch:** a platform setting turns AI off without turning the wizard off.
+
+## 5. Where it shows
+
+- **Admin panel → Import Wizard → Usage:**
+  - spend this month against the budget;
+  - spend by day, organization, brand, user, target, model and path;
+  - how many sessions reused a saved recipe, how many used the simple path, the sandbox, or no AI;
+  - average cost per AI-assisted session.
+  - It reuses the layout of Ask Caboodle's admin usage screen.
+- **Session detail (admin):** each AI call with stage, path, model, tokens, cost and outcome.
+- **Brand users:** see no dollars, following the Ask Caboodle pricing direction. Credits only come in if and when organizations are charged.
+
+## 6. Checking against Anthropic's bill
+
+**The wizard shares Ask Caboodle's API key** (Q35, the owner's answer). So:
+- **Anthropic can't split the two features.** Its reports show one total for the key, and our two ledgers (Ask Caboodle's tables and `DataHub.ImportAiCalls`) are the only split.
+- **Monthly check:** Anthropic's total for the key should equal the Ask Caboodle ledger plus the wizard ledger. A gap over a few percent means a call path is not being recorded in one of them.
+- **Tracing a call:** both ledgers keep the Anthropic request id, so a single call can be traced if the totals ever disagree.
+- **Rate limits are shared.** The wizard's AI step runs in a background job and backs off on a rate-limit reply, so it can't fail an import. It does use some of the key's capacity at busy times.
+- **Free sandbox hours are shared** with anything else on the organization that uses code execution.
+- Whether the Console can put a hard spend limit on a workspace depends on the account. Our own budget guard is the control we can rely on.
+
+## 7. The paid comparison (Q53, Q54)
+
+**What:** 5–10 of your real messy files. For each one, we compare option 2 (Claude converts the file in the sandbox) with option 3 (recipe), on Haiku 5.5 and Sonnet 5.5.
+
+**What's measured:**
+- whether the row counts match;
+- whether the values are exact;
+- whether the recipe could express the file, and if not, which operation was missing;
+- cost and time per file.
+
+**Cost:** about **$5**. It sends those files to Anthropic (Q38), and runs only after you say **"run the paid check"**.
+
+**Output:** the model choice (Q37), the final operation list (Q22) and measured costs to replace the estimates above.
