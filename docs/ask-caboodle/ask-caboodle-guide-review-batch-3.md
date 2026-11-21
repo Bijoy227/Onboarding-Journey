@@ -1,6 +1,6 @@
 # Caboodle guide — batch 3 of 3, for review
 
-Draft of 17 November 2026, for review with Constance. Generated from the guide file in the code, so what you approve is exactly what Ask Caboodle reads.
+Draft of 21 November 2026, for review with Constance. Generated from the guide file in the code, so what you approve is exactly what Ask Caboodle reads.
 
 Ask Caboodle answers questions about how Caboodle works (what a term means, how things connect, the rules the app follows) only from these entries. We wrote each one from Caboodle's code, not from memory. Until you approve an entry, only Caboodle's own team sees answers that use it, marked "not yet reviewed".
 
@@ -131,7 +131,7 @@ For: everyone. Also called: contact, address book, buyer contacts.
 
 - Each contact belongs to one brand; a brokerage uses them only through a connected brand that has the contacts module.
 - Business name and title are typed text: a contact isn't linked to a retailer or banner directly, only through activities.
-- Email and phone are unique within the brand.
+- Email and phone are unique within the brand; several contacts can be without one.
 - Ask Caboodle can give contacts' names, titles and companies, never their emails, phone numbers or notes.
 
 **Example.** A brand's contact for one retailer's frozen category, with the buyer's title and company.
@@ -318,16 +318,18 @@ For: Caboodle's platform admins only. Also called: search the web, public web.
 
 ### 62. Data sync and uploads
 
-For: Caboodle's platform admins only. Also called: sync run, data sync, run sync, import job, file upload, sync status.
+For: Caboodle's platform admins only. Also called: sync run, data sync, run sync, import job, file upload, sync status, organization sync, sync queue.
 
 **What it means.** Distributor sales arrive by a Caboodle sync, which downloads a brand's monthly KeHE or UNFI report from the distributor's portal, or by a brand uploading the file. Each load is a sync run for one brand, distributor and month.
 
 **Rules**
 
 - Nothing syncs on a schedule: a platform admin starts each sync.
-- A KeHE sync uses a KeHE login, one KeHE supplier, and one of its KeHE brands or all of them; the login can be the brand's own or that of a brokerage connected to it. Each brand keeps a saved choice, which a platform admin can change for one run and save as the new choice.
-- A KeHE sync doesn't start when no choice is saved, the login is gone, the brokerage is no longer connected, or the supplier or KeHE brand is no longer offered by the login. A sync of one KeHE brand still replaces the brand's whole KeHE month.
-- UNFI syncs use the brand's own UNFI login and have nothing to choose.
+- A platform admin can sync one distributor and month for an organization in one go: a brand syncs itself, and a brokerage syncs the connected brands chosen. Each brand gets its own run; the runs wait in a queue and go one after another, and a brand that fails doesn't stop the rest.
+- A run goes through five steps: sign in, download, remove the previous data, map, save. A failed run stops at the step where it failed.
+- A KeHE sync uses a KeHE login, one KeHE supplier, and one of its KeHE brands or all of them; the login can be the brand's own or that of a brokerage connected to it, and a brokerage's sync uses one of the brokerage's own logins for every brand. Each brand keeps a saved choice, which a platform admin can change for one sync and save as the new choice.
+- A KeHE sync doesn't start when no choice is saved, the login is gone, the brokerage is no longer connected, or the supplier or KeHE brand is no longer offered by the login; in a sync of several brands, one such brand stops the whole sync before anything is queued. A sync of one KeHE brand still replaces the brand's whole KeHE month.
+- UNFI syncs use each brand's own UNFI login and have nothing to choose.
 - A run ends failed on any error, partially succeeded when some lines are unmapped, and succeeded otherwise; a failed run may still have loaded its rows, and the latest run of a month is the one whose rows exist.
 - Loading a month replaces that brand's month for that distributor.
 - Syncs and uploads don't start while a store clean-up runs.

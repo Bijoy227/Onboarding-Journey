@@ -4,13 +4,20 @@ Updated 2026-11-16, after the FE contract fixes (`7a156843a`), the fourth `devel
 
 ## Starter prompt (next: G8)
 
-> Read `docs/ask-caboodle/ask-caboodle-next-session.md`, then §0, §4 "C0c" (with "As built"), "FE contract fixes" and "FE integration run", §5 (GA, with G1–G7 as built), §7.2, §8 and §9 of `docs/ask-caboodle/ask-caboodle-be-implementation-plan.md` in `D:\Fork\Onboarding-Journey`. The backend is `D:\Fork\Caboodle BE Repository\caboodle.backend`, branch `feature/ask-caboodle` (last commit: G7 `8ac4b8d63`, after G6 `ebf78a820`; the owner's own untracked docs stay out of every commit).
+> Read `docs/ask-caboodle/ask-caboodle-next-session.md`, then §0, §4 "C0c" (with "As built"), "FE contract fixes" and "FE integration run", §5 (GA, with G1–G7 as built), §7.2, §8 and §9 of `docs/ask-caboodle/ask-caboodle-be-implementation-plan.md` in `D:\Fork\Onboarding-Journey`. The backend is `D:\Fork\Caboodle BE Repository\caboodle.backend`, branch `feature/ask-caboodle` (last commits: develop sync 4 `0d09ed0e3` and the fifth develop merge `5adff4792`, after G7 `8ac4b8d63`; the owner's own untracked docs stay out of every commit).
 >
-> First fetch and tell me whether `origin/develop` has commits after `94374e4f1`; don't merge without my go-ahead. Paid runs need my words "run the paid check" with the cost stated; the permission check refuses anything less.
+> First fetch and tell me whether `origin/develop` has commits after `695ae85fc`; don't merge without my go-ahead. Paid runs need my words "run the paid check" with the cost stated; the permission check refuses anything less.
 >
 > Post G8's short plan (plan §5 G8: rotate the committed Claude key and move it to secrets in every environment, read-only logins and settings per environment, the customer data-handling statement, network rules), saying which steps only I, devops or the client can do, with its open decisions in simple English, and wait for my go-ahead. "Organizations can ask" may go on in staging; it stays off in production until G8 is done (D277).
 >
 > Run the free launchers yourself (PowerShell). Finish in the usual order: build with 0 errors, all tests green, my review, then a one-line commit. Paid runs still need my approval first, with the cost stated.
+
+## Done (develop merge 5 and develop sync 4, 2026-11-21)
+
+- **Merged and committed:** the fifth develop merge `5adff4792` (`origin/develop` @ `695ae85fc`: CS-1889 admin contacts, CS-1390 organization sync batches, CS-1920 organization requests, CS-1903 adding existing accounts; 2 migrations applied locally; no conflicts, no Ask Caboodle file).
+- **Develop sync 4 committed** `0d09ed0e3` (owner: "commit"; plan §4 "Develop sync 4", D281–D282): the guide's joining, platform-admin, data-sync and contacts entries; the sync-runs, email-template and membership catalog entries; migration `AddAskCaboodleSyncBatchGrants` (the five new sync-run columns to the platform-admin role; applied locally, `Down` checked); the deployment runbook row; Constance's review batches regenerated. Solution 10,525 green (Intelligence 1,188), DB tests 96 green, Release build 0 errors. No paid check.
+- **For the owner:** D281 (`Organization.OrganizationRequests` not read; say the word to have platform admins read it); the app-side note on queued syncs and the store clean-up guard (plan §4 "Develop sync 4", found, not changed; CS-1390 is your PR).
+- **Next:** G8 with every pending item, as one finishing plan for phase 1 (owner, 2026-11-21).
 
 ## Done (G7, 2026-11-17)
 

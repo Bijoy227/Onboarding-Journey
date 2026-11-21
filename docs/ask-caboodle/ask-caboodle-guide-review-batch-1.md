@@ -1,6 +1,6 @@
 # Caboodle guide — batch 1 of 3, for review
 
-Draft of 16 November 2026, for review with Constance. Generated from the guide file in the code, so what you approve is exactly what Ask Caboodle reads.
+Draft of 21 November 2026, for review with Constance. Generated from the guide file in the code, so what you approve is exactly what Ask Caboodle reads.
 
 Ask Caboodle answers questions about how Caboodle works (what a term means, how things connect, the rules the app follows) only from these entries. We wrote each one from Caboodle's code, not from memory. Until you approve an entry, only Caboodle's own team sees answers that use it, marked "not yet reviewed".
 
@@ -130,7 +130,7 @@ For: everyone. Also called: member, members, role, roles, brand admin, brand mem
 
 For: everyone. Also called: invitation, invite, access request, request to join, email domain, join.
 
-**What it means.** A person joins an organization by invitation, by asking to join and being approved, or by creating their own organization; Caboodle's platform admins can also add people.
+**What it means.** A person joins an organization by invitation, by asking to join and being approved, or by asking Caboodle for an organization of their own; Caboodle's platform admins can also add people.
 
 **Rules**
 
@@ -138,7 +138,9 @@ For: everyone. Also called: invitation, invite, access request, request to join,
 - Who may ask to join depends on the organization's joining rule: anyone, only people whose email domain is one of the organization's domains, or nobody (invitation only). Every active member who can approve requests gets an email about a new request, and approves or rejects it and picks the role. The person who asked gets an email with the decision; after a rejection they can ask again.
 - Under the email-domain rule, invitations follow it too: an invitation can be sent, resent and accepted only for an email at one of the organization's domains.
 - An email domain lets people with that domain find the organization and ask to join; it never adds anyone by itself. Each domain belongs to one organization, public email domains can't be added, and removing a domain never removes members.
-- Anyone signed in can create their own organization and becomes its admin.
+- Anyone signed in can ask for a new brand or brokerage organization of their own, one request at a time; nothing is created until a Caboodle platform admin approves it. On approval the organization is created with the person as its admin, no modules switched on, and the joining rule the platform admin picks (invitation only unless they choose another); a rejection comes with a reason. Either way the person gets an email.
+- A request takes the person's work email domain for the new organization (not a public email provider); the request is refused when another organization, or another waiting request, already holds that domain.
+- A platform admin can add an existing account to a brand or brokerage directly, with no invitation email; the account must be active with its email confirmed. A brand's first member becomes its admin and later ones Brand Members; a brokerage member's role is chosen.
 
 **Example.** A new team member gets an invitation, signs up with the invited email address within 7 days, and joins the brand.
 
@@ -199,7 +201,7 @@ For: everyone. Also called: platform admin, caboodle admin, support access, cabo
 
 **Rules**
 
-- Only platform admins create, suspend or restore organizations; create, confirm, suspend or end brand connections; create roles beyond the built-in ones; switch modules on or off; and change module settings.
+- Only platform admins create, suspend or restore organizations and approve or reject requests for new ones; create, confirm, suspend or end brand connections; create roles beyond the built-in ones; switch modules on or off; and change module settings.
 - Only platform admins manage the shared retailers, banners, stores, regions, distributors and distribution centers, and the pipeline that loads distributor files.
 - Caboodle staff (Platform Staff) each have a staff role and, if needed, extra admin rights of their own; they do only the platform work those rights cover. A change to their rights applies from their next action.
 - New staff are invited by email, with a staff role or chosen admin rights, by the platform admin or staff allowed to manage staff. The invitation works for 7 days; the person registers from its link or, with a Caboodle account already, accepts it with their password. Resending gives a new link and the old one stops working. The platform admin and people who are already staff can't be invited.
