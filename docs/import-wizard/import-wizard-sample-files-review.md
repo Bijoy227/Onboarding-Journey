@@ -63,3 +63,66 @@ All five files passed the type check and read within the limits: 52 sheets in ab
    - credentials can never be an import target.
 
 **Later, not v1:** a name → ID matching step (reusing DataHub's entity-resolution aliases); a "packet" mode where one workbook feeds several targets; form/calendar layouts (with promotions).
+
+## 5. Promotion import rules (PR0, IW-D28)
+
+Agreed with the owner on 2026-11-23, all as recommended. They drive PR1 (reading the blocks), PR2 (reading the deals, matching names) and PR3 (saving through the existing create path).
+
+### What Caboodle holds
+
+- **A simple promotion** has a title (unique per brand), a plan year and lines. Each new promotion counts against the brand's promotion limit.
+- **A line** is retailer + banner + product, and it must be on the brand's approved product list (APL): the brand's products carried at that banner (`BannerSKUs`), at banners linked to one of the brand's distributors (`DistributorBanners`). The category comes from the product.
+- **Events on a line:**
+  - at most one event per month per line, with a name;
+  - optional start and end dates, defaulting to the whole month; the start must fall in its month and the end in the plan year;
+  - no overlaps on a line.
+- **What an event holds:**
+
+  | Value | Meaning |
+  |---|---|
+  | OI | % of case cost |
+  | MCB | % of book cost (case cost × 1.45) |
+  | Scan | $ per unit |
+  | TPR | $, the promoted shelf price per unit |
+  | Ad/TPR fees | A flat $ fee |
+  | Comments | Free text |
+
+  An EDLP line carries one everyday allowance instead.
+- New events are saved as "not submitted to the retailer".
+
+### What the owner's file holds (structure only)
+
+- **Sheets:** 41, one per brand; 11 hidden.
+- **Blocks:** about 470, each with the labels Month, Deal, Submission Status, Submission Date, Submitted By and Notes. Some also have Deadline Dates, TPR/Ad Fees, Slotting Fees and Dates Running.
+- **Block titles:** about 100 name a distributor (KeHE 53, UNFI 48); the rest are retailers.
+- **About 1,100 deals:**
+
+  | Kind of deal | Share |
+  |---|---|
+  | Plain codes ("15% OI", "15% OI + $0.15 scan") | 31% |
+  | A known term with other text | 30% |
+  | No known term | 38% |
+
+- **Status cells:** Approved 798, Submitted 92, Pending 13, others few.
+
+### The rules
+
+| # | Rule |
+|---|---|
+| PR0-1 | A **retailer block's** deal goes on every APL line of the brand at that retailer (all its banners × the brand's products there). The preview shows how many lines each block becomes; a retailer with no APL lines is listed, not imported |
+| PR0-2 | A block title is matched to **banners first, then retailers**; notes are trimmed; ambiguous or unmatched titles are asked (L11) |
+| PR0-3 | A **distributor block** ("KeHE National OI") goes on every APL line whose banner that distributor serves in that month, in a **separate promotion** per brand (a line takes one event per month within a promotion) |
+| PR0-4 | Per brand sheet: "2026 promotions (imported)" and "2026 distributor promotions (imported)", renamable at review |
+| PR0-5 | A sheet's brand comes from its name, matched like the importer matches names; unmatched sheets are picked or skipped |
+| PR0-6 | Hidden sheets are skipped by default, with a switch |
+| PR0-7 | The plan year is asked at upload, filled in from the file name |
+| PR0-8 | One session for the whole workbook; the preview counts per brand; confirm creates each brand's promotions through the existing path |
+| PR0-9 | Created once; importing the same brand and year again is refused ("already imported as …"); updates later |
+| PR0-10 | Event dates: the deal's own date range, then the block's "Dates running", then the whole month |
+| PR0-11 | Event name: the deal text, shortened; the full text in Comments |
+| PR0-12 | Read: "n% OI" → OI, "n% MCB" → MCB, "$n scan" → Scan, "TPR $n" → TPR, the TPR/Ad fees row → Ad/TPR fees. Needing review: "% scan", "$ OI", BOGO, EDLP |
+| PR0-13 | Deals that don't parse are listed as "needs review" with their text; never guessed, never imported. The user can type the values; Claude suggests with P6 |
+| PR0-14 | Slotting fees and deadline dates go into Comments |
+| PR0-15 | Approved and Accepted are imported by default; Submitted and Pending behind a switch; Denied never |
+| PR0-16 | Status, date and submitter go into Comments; "submitted to the retailer" is left for later |
+| PR0-17 | PR1–PR3 come next, before P5 |
