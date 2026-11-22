@@ -17,13 +17,16 @@ The approved recipe is saved, so the next file with the same layout needs no AI 
   - Master-data Contacts first, for platform admins only;
   - saved recipes are platform-wide;
   - Ask Caboodle's API key is shared.
-- Next: the implementation plan, then the BE worktree. There is no code yet.
+- **The implementation plan is approved:** [import-wizard-plan.md](import-wizard-plan.md), packages P0–P11.
+  - **P0 is done:** BE worktree, own local database `caboodle_iw`, green baseline.
+  - P1 is next.
 - **Waiting on the owner:** 5–10 real messy files (Q53).
 
 ## Files
 
 | File | What it holds |
 |---|---|
+| [import-wizard-plan.md](import-wizard-plan.md) | **The implementation plan:** how to work, facts checked in the BE, architecture, packages P0–P11, milestones, risks, status. Start here in a new session |
 | [import-wizard-questions.md](import-wizard-questions.md) | Every question by category, with the recommendation and the **owner's answer** (2026-11-22) |
 | [import-wizard-followups.md](import-wizard-followups.md) | Items deliberately left for later, and issues found outside this ticket. Tracked here; no Jira tickets are created |
 | [import-wizard-decisions.md](import-wizard-decisions.md) | The agreed approach, the recipe design, the checks, the Claude and sandbox design, the reasoning behind each question, and the decisions log |
@@ -38,6 +41,8 @@ The approved recipe is saved, so the next file with the same layout needs no AI 
 
 ## Working setup
 
-- **BE (planned):** a worktree at `D:\Fork\Caboodle BE Repository\caboodle.backend-import-wizard`, branch `feature/CS-1292-import-wizard` from `feature/ask-caboodle`. Created once the plan is approved.
+- **BE:** the worktree `D:\Fork\Caboodle BE Repository\caboodle.backend-import-wizard`, branch `feature/CS-1292-import-wizard` from `feature/ask-caboodle` (`0d09ed0e3`).
+  - Its own local database is `caboodle_iw`.
+  - How to run the API from it: plan §0 item 4. Launchers are in [tools/](tools/).
 - **Docs:** this folder, in the main Onboarding-Journey tree with no worktree.
 - **FE:** Claude builds the screens (Q51), in caboodle.admin first, once the BE contracts exist. The recipe review screens are new.

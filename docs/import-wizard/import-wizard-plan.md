@@ -1,0 +1,445 @@
+# Import Wizard (CS-1292) — Implementation Plan
+
+**Date:** 2026-11-22 · **Status:** approved 2026-11-22, with PL-1–PL-6 as recommended (IW-D16). P0 done; P1 next (§8).
+**Builds on:** decisions IW-D1–IW-D15 in [import-wizard-decisions.md](import-wizard-decisions.md), with the answers in [import-wizard-questions.md](import-wizard-questions.md) and costs in [import-wizard-ai-cost.md](import-wizard-ai-cost.md).
+
+**Starter prompt for a new session:**
+> Read `docs/import-wizard/import-wizard-plan.md` (§0 and §8 first) in `D:\Fork\Onboarding-Journey`. The backend worktree is `D:\Fork\Caboodle BE Repository\caboodle.backend-import-wizard`, branch `feature/CS-1292-import-wizard`. Never touch the main BE tree. Start with the package marked "next" in §8: post its plan and open decisions first, then wait for my go-ahead.
+
+---
+
+## 0. How to execute this plan (read first)
+
+1. **One package at a time.** Before each package, post its short plan and open decisions, then **wait for the owner's go-ahead**. "Can we do X?" is a question, not a go-ahead.
+2. **Where the work happens:**
+   - **BE:** only in the worktree `D:\Fork\Caboodle BE Repository\caboodle.backend-import-wizard`, branch `feature/CS-1292-import-wizard`.
+   - **Never in the main BE tree** (`caboodle.backend`). The Ask Caboodle session owns it: no checkout, stash, build output or edits there.
+   - **FE:** caboodle.admin, on its own branch (P9). No FE worktree is needed.
+   - **Docs:** `docs/import-wizard/` in this repo.
+3. **Each package:**
+   1. `dotnet build caboodle.sln` (0 errors);
+   2. `dotnet test caboodle.sln` (all green);
+   3. the owner reviews;
+   4. **one-line commit**: `CS-1292: Import Wizard P<n> - <what changed>`. No trailer. Never push unless asked.
+4. **Local database only.** The worktree uses its own copy, `caboodle_iw` (P0), so its migrations never touch the other session's `caboodle_dev`. Never connect to staging or production.
+   - **Running the API from the worktree:** four settings must point at `caboodle_iw`, or the API reaches `caboodle_dev` (found in P0):
+     - `DatabaseSettings__ConnectionString`;
+     - `HangfireSettings__Storage__ConnectionString`, Hangfire's own setting;
+     - `IntelligenceSettings__ReadOnlyConnectionString` and `IntelligenceSettings__AdminReadOnlyConnectionString`, Ask Caboodle's read-only connections, set as **user environment variables** on this machine.
+   - [tools/iw-api-check.ps1](tools/iw-api-check.ps1) sets all four in-process (credentials are never printed), starts the API on port 5199, reports which database each connection uses, then stops it. P4 and P9 reuse it.
+   - **Recurring jobs run whenever the worktree API runs.** The config can't empty Hangfire's queues, because the .NET 6 binder appends to the built-in `default` queue. All 6 jobs are database-only and run against the copy: soft-delete purge, unverified-account cleanup, store-cleanup relink and scan, and the Ask Caboodle example and pin checks. None calls Claude or another service.
+   - **To recreate the copy:** run [tools/iw-db-copy.ps1](tools/iw-db-copy.ps1). It refuses a non-local host or an existing `caboodle_iw`, and never drops anything.
+5. **Migration safety** (from Ask Caboodle):
+   - Always `--context MainDbContext`, and build first.
+   - Set `ASPNETCORE_ENVIRONMENT=Development` and pass `--connection "<caboodle_iw>"`. Without that, `dotnet ef` loads `appsettings.Production.json` (prod RDS).
+6. **Money:**
+   - Tests use a stubbed Anthropic client.
+   - Any paid call (a live smoke or the comparison) states its cost first and runs only after the owner's explicit go-ahead. For the comparison that is **"run the paid check"**.
+7. **Don't touch Ask Caboodle files** (the Intelligence module). The only shared files this work may change:
+   - `MainDbContext` (new DbSets and mappings);
+   - the Migrator (new migrations and the snapshot);
+   - the API host (the new controller and one adapter file);
+   - DataHub `Startup.cs`;
+   - `bare-endpoints-baseline.txt`, which may only shrink.
+8. **House conventions** (BE `CLAUDE.md`):
+   - request, validator and handler in one file; DTOs in their own files;
+   - `DefaultIdType` ids; open enums start at 5 with gaps of 5;
+   - no XML doc comments; full variable names; no N+1;
+   - controller route = class name; exactly one authorization attribute per action;
+   - C# 10: no collection expressions, primary constructors or `required`;
+   - ≥ 90 % coverage on new code.
+9. **Follow-ups** go to [import-wizard-followups.md](import-wizard-followups.md). No Jira tickets are created (IW-D15).
+
+---
+
+## 1. Facts checked (2026-11-22, BE `feature/ask-caboodle` @ `0d09ed0e3`)
+
+| Fact | Where | What it means for the plan |
+|---|---|---|
+| **The Contacts template has 9 headers:** `Contact ID` (optional), `[*] Organization Name` (the brand, matched by name), `First Name`, `Last Name`, `Email`, `Phone Number`, `Business Name`, `Contact Notes`, `Title`. Only Organization Name is required by the header gate | `Modules.Shared.Application/DTOs/MasterDataUploadDTOs.cs:577` | Customer contact lists rarely carry our brand name, so Organization Name is offered as a **file-level value** (a brand picker) or a column |
+| **The Contacts import rejects** a missing organization and a duplicate email or phone per brand | `MasterDataUploadService.cs:761` | Low risk for slice 1 |
+| **The handoff entry point:** `IMasterDataImportJobService.ExecuteImportAsync(jobId, userId, ModuleType.Contact)`. It reads `ImportJob.S3Key`, runs `GetRecords<ContactDataUploadDTO>`, uploads the error file to `imports/errors/…` and sets the counts | `DataUpload.Application/Services/IMasterDataImportJobService.cs`; implementation in `Shared.Infrastructure/Services/Import/MasterDataImportJobService.cs` | The wizard creates the job the way the existing route does (`BrandID = Guid.Empty`, `text/csv`) and enqueues the same method. No importer change |
+| **The existing master-data chunk route accepts `.csv` only** | `UploadChunkForMasterDataImportRequest.cs:44` | The wizard needs its own upload route. It reuses `IFileStorageService.UploadChunkAsync` |
+| **There's a reference cycle:** Intelligence.Application → TradeSpend.Application → DataHub.Application | the csproj files | **DataHub can't reference Intelligence.Application** (`ModelPrices`, `LlmUsage`). Intelligence.Domain has no module references, so DataHub *may* reference it, e.g. to read `AskPlatformSettings.AlertEmails` |
+| **Services are registered automatically** by scanning loaded assemblies for `ITransientService` / `IScopedService` | `BuildingBlocks/Infrastructure/Common/Startup.cs` | A price adapter in the API host is picked up with no startup edit |
+| **Platform settings** live in a single-row entity (`AskPlatformSettings`, `ValueGeneratedNever` ID) | `Intelligence.Domain/Ask/AskPlatformSettings.cs`, `MainDbContext.cs:1670` | The wizard gets `ImportWizardPlatformSettings` in the DataHub schema |
+| **`MainDbContext`** holds DbSets and `ToTable(…, SchemaNames.DataHub)` | `Modules.Shared.Infrastructure/Persistence/MainDbContext.cs` | New tables are mapped here |
+| **Recurring jobs** are registered by an `IHostedService` calling `RecurringJob.AddOrUpdate` | e.g. `StoreCleanupNightlyRelinkJobRegistrar` (DataHub) | The cleanup job follows this |
+| **Support access** is visible in `IAccessContext` (`IsSupportAccess`, `HasStaffSupportAccess`), the same check `AskCaboodleAccess` uses (D251) | `BuildingBlocks/Core/Application/Access` | Wizard requests are refused in support access (IW-D9) |
+| **The master-data permission** is `MustHavePermission(Import, MasterDataUpload, DataUpload)` | `MasterDataUploadController.cs` | v1 wizard actions use it |
+| **Email** goes through `IMailService` | used by `AskBudgetMonitor` | Budget alerts reuse it |
+| **Anthropic SDK 12.55.0** is referenced only by Intelligence.Application. It contains the code execution, container upload and Files API types | csproj; package DLL | DataHub adds the same package version |
+| `tests/DataHub.Application.Test` exists. ExcelDataReader is not referenced anywhere | | Tests go there; the package is new (IW-D10) |
+| **Hangfire has its own connection string**, `HangfireSettings:Storage:ConnectionString`. Environment variables override the JSON settings (`Hosts/API/Configurations/Startup.cs`) | `BuildingBlocks/Infrastructure/BackgroundJobs/Startup.cs` | Found in P0. See §0 item 4 |
+| **Ask Caboodle's read-only connections** come from user environment variables, not appsettings | `IntelligenceOptions.cs`; machine environment | Found in P0. See §0 item 4 |
+
+---
+
+## 2. Architecture at a glance
+
+```
+Upload (chunked; CSV/XLSX/XLS/XLSB) ─▶ S3 imports/wizard/{session}/source/…
+        │
+        ▼  Hangfire: analysis job
+Read (IFileTableReader) ─▶ Detect layout (ILayoutDetector) ─▶ Saved recipe matches?
+        │                                                      │ yes
+        │ no                                                   ▼
+        ▼                                            Apply + checks ─▶ Preview
+AI recipe: simple path ─(unsure / fails checks)─▶ sandbox path
+        │
+        ▼
+RecipeReview (user edits, asks again, approves) ─▶ Apply + checks ─▶ Preview
+        │
+        ▼  Confirm (idempotent)
+Generated CSV ─▶ ImportJob ─▶ IMasterDataImportJobService (existing, unchanged)
+        │
+        ▼
+Completed │ CompletedWithErrors │ Failed     (+ Cancelled / Expired before Importing)
+```
+
+**Code layout (DataHub module, IW-D12):**
+
+| Project | Folder | Holds |
+|---|---|---|
+| `Modules.DataHub.Domain` | `ImportWizard/` | `ImportWizardSession`, `ImportWizardSessionEvent`, `MappingProfile`, `MappingProfileVersion`, `ImportAiCall`, `ImportWizardPlatformSettings`, enums |
+| `Modules.DataHub.Application` | `ImportWizard/Targets` | Target registry, DTO reflection, overlays (Contacts) |
+| | `ImportWizard/Reading` | File sniffing, limits, CSV and Excel readers, the grid model |
+| | `ImportWizard/Detection` | Layout detector |
+| | `ImportWizard/Recipes` | Recipe model, schema validator, engine, operations, plain-sentence renderer |
+| | `ImportWizard/Checks` | Reconciliation checks |
+| | `ImportWizard/Sessions` | Requests: upload, get, list, cancel, edit recipe, preview, approve, confirm |
+| | `ImportWizard/Handoff` | Generated file, `ImportJob`, enqueue |
+| | `ImportWizard/SavedRecipes` | Signature, matching, versions |
+| | `ImportWizard/Ai` | Claude client, prompts, sandbox, ledger, budget, caps |
+| | `ImportWizard/Operations` | Cleanup job, usage, settings |
+| `Hosts/API` | `Controllers/Modules/DataHub/ImportWizardController.cs` | Endpoints, route `api/v1/importwizard/…` |
+| `Hosts/API` | `ImportWizard/ImportAiPriceAdapter.cs` | Implements the wizard's price interface with Ask Caboodle's `ModelPrices`, which works around the cycle |
+| `Database/Migrator` | migrations | One migration per package that adds tables |
+| `tests/DataHub.Application.Test` | `ImportWizard/` | All wizard tests |
+| BE `docs/` | `ImportWizard-FE.md` | The API contract for the screens (written in P4) |
+
+---
+
+## 3. Packages
+
+Each package lists what it builds, the tests that prove it, and when it's done. Every package costs **$0** unless it says otherwise.
+
+### P0 — Setup (no product code) · size S
+
+- **Worktree:** `git -C "D:/Fork/Caboodle BE Repository/caboodle.backend" worktree add -b feature/CS-1292-import-wizard "D:/Fork/Caboodle BE Repository/caboodle.backend-import-wizard" feature/ask-caboodle`, at `feature/ask-caboodle`'s HEAD that day. This doesn't change the main tree's checkout.
+- **Own local database:**
+  - Restore a `pg_dump` of `caboodle_dev` into a new `caboodle_iw`. The dump only reads `caboodle_dev`.
+  - The worktree runs with the environment variable `DatabaseSettings__ConnectionString` pointing at `caboodle_iw`, so no config file changes are committed.
+  - P0 checks that the API really picks up the variable.
+- **Baseline:** build and test in the worktree and record the test count.
+- **Done when:** the worktree, the database and a green baseline exist.
+
+### P1 — Foundation: tables, states, settings, target registry · size M
+
+**Entities** (DataHub schema, one migration `AddImportWizard`):
+
+- **`ImportWizardSession`:**
+  - target key, status;
+  - source file name, size, SHA-256, S3 key and multipart upload state;
+  - detected layout (jsonb);
+  - current recipe (jsonb) and recipe version;
+  - the saved recipe used (id and version);
+  - file-level values (jsonb);
+  - counts (written, skipped, rejected) and check results (jsonb);
+  - generated file key, `ImportJobID`;
+  - AI totals (calls, cost);
+  - last activity, expiry, failure reason;
+  - audit columns.
+- **`ImportWizardSessionEvent`:** session, from and to status, actor, time, recipe version, note.
+- **`MappingProfile`** (saved recipe; CS-1276's table name, IW-D11):
+  - name, target key, header signature;
+  - `OrganizationID`, `CreatedBy`;
+  - current version, use count, last used, archived;
+  - nullable `BrandID`, reserved for CS-1276's system profiles.
+- **`MappingProfileVersion`:** profile, version, recipe (jsonb: Layout / Columns / FileValues), creator, time. FileValues holds *which* file-level values are needed, never their values (IW-D4).
+- **`ImportAiCall`:** the ledger in [cost doc §3](import-wizard-ai-cost.md#3-what-we-record-one-row-per-claude-call).
+- **`ImportWizardPlatformSettings`** (single row):
+  - `Enabled` (default **off**), per-target `EnabledTargets`, `AiEnabled`, `SandboxEnabled`;
+  - `PlatformMonthlyBudgetUsd` 25, `WarningPercentages` 50/80/100.
+  - Alerts go to Ask Caboodle's `AlertEmails` (IW-D8), read through Intelligence.Domain.
+
+**States** (`ImportWizardSessionStatus`): Uploading 5, Analyzing 10, RecipeReview 15, Preview 20, Importing 25, Completed 30, CompletedWithErrors 35, Failed 40, Cancelled 45, Expired 50.
+
+`ImportWizardStateMachine` is the only place a status changes. It writes an event row each time.
+
+**Options** (`ImportWizardOptions` in appsettings): the limits (IW-Q12), retention days (IW-Q13), model ids per path, sandbox caps, the session cap.
+
+**Target registry:**
+- `ImportTargetDefinition` holds key, `ModuleType`, scope, permission, fields, file-level parameters and handoff kind (`TemplateFile`; `CanonicalRows` is reserved for CS-1276).
+- Fields come from the DTO by reflection: header, required (`[*]`), order, type.
+- The overlay adds a description, examples, ID fields (kept as text), totals fields and date formats.
+- **Contacts** is registered as `MasterData.Contact`:
+  - `Organization Name` can come from a column or a brand picker (file-level value).
+  - `Contact ID` is never set by the wizard in v1.
+
+**Tests:**
+- state machine: every allowed and refused transition;
+- reflection over `ContactDataUploadDTO`;
+- drift test: overlay ↔ DTO headers;
+- a DB mapping round trip for each new table.
+
+**Done when:** the migration applies to `caboodle_iw`, and the registry lists Contacts with 9 fields.
+
+### P2 — Upload, reading, detection · size L
+
+- **Packages:**
+  - `ExcelDataReader`;
+  - `System.Text.Encoding.CodePages`, which ExcelDataReader needs for `.xls` (registered once at startup).
+  - CSV encoding is detected without a new package: BOM, then strict UTF-8, then Windows-1252.
+- **Upload route** `POST importwizard/sessions/upload/chunk`:
+  - The first chunk creates the session for a target. Chunks work like today's route.
+  - On completion:
+    1. the file type is checked by its content (zip/xlsx, ole/xls, csv);
+    2. size limits are checked and the SHA-256 recorded;
+    3. the status moves to Analyzing and the analysis job is queued.
+- **Readers** (`IFileTableReader` → `WorkbookGrid`): sheets, cells (text plus typed value: date, number or string), merged ranges.
+  - Limits are enforced while reading: uncompressed XLSX size is checked from the zip entries before any parsing, plus caps on sheets, columns and rows.
+  - CSV: delimiter detection (comma, semicolon, tab, pipe) and quotes.
+- **Detector** (`ILayoutDetector`). Per sheet, it finds:
+  - candidate header rows (one or several), the first data row and where data ends;
+  - repeated headers, notes and footers.
+
+  It returns candidates with a confidence and reasons, and decides **clean vs messy**, which picks the AI path in P6/P7.
+- **Analysis job** (Hangfire, `IImportWizardAnalysisJob`): reads, detects, stores the layout and moves to RecipeReview with a recipe skeleton. P5–P7 plug into this job.
+- **Endpoints:** list targets, get session, list sessions (own by default, all for admins), cancel.
+- **Fixtures:** messy workbooks are generated in test code with ClosedXML (already present): multi-row headers, merged cells, notes, footers, several tables, repeated headers. The owner's real files stay outside the repo and are read only by opt-in tests through an environment variable (IW-D14).
+- **Tests:** readers per format, limits (including a zip bomb), type sniffing, delimiter and encoding, the detector on every fixture.
+
+### P3 — Recipe engine and checks (the core, no AI) · size L
+
+- **Recipe model and validator:**
+  - The JSON shape is in decisions [The recipe](import-wizard-decisions.md#the-recipe-iw-d1).
+  - The validator accepts only real source columns, real target fields and listed operations.
+  - Required fields must be covered by a column or a file-level value.
+- **Engine:** applies a recipe to the grid row by row, giving each source row one outcome: written, skipped (rule) or rejected (reason). It is built to handle 200,000 rows within memory limits. The operations are the IW-D4 list:
+  - where the table is: sheet, header rows, data start and end;
+  - skip rules, fill down, month columns into rows, appending same-layout sheets;
+  - copy, combine, split, constant, default;
+  - trim, case, value map, explicit dates and Excel serial dates, number formats, IDs as text.
+- **Checks** (decisions [Checks](import-wizard-decisions.md#checks-that-keep-bad-data-out)):
+  - row accounting, totals, round trip through `FileExportHelper.GetRecords<T>`;
+  - IDs as text, damaged IDs, UPC leading zero rejected for now;
+  - dates worked out from the whole column, with Excel date cells taken as dates;
+  - required fields, the 10 % threshold.
+- **Writer:** CsvHelper with the target DTO, so the headers are exactly the template's.
+- **Plain-sentence renderer** for the review screen (IW-Q52).
+- **Endpoints:**
+  - `PUT sessions/{id}/recipe` (user edit → new recipe version);
+  - `POST sessions/{id}/preview` (apply + checks → Preview with 50 rows, counts and the rejected list);
+  - `POST sessions/{id}/back-to-review`.
+- **Tests:**
+  - each operation;
+  - golden files (fixture + recipe → expected CSV);
+  - **deliberately broken recipes that the checks must catch**;
+  - a 200,000-row run within time and memory bounds.
+- **Done when:** a hand-written recipe turns every fixture into the exact expected Contacts CSV.
+
+### P4 — Handoff to the existing importer · size M
+
+- **`POST sessions/{id}/confirm`**, idempotent:
+  1. write `imports/wizard/{session}/generated/{guid}.csv`;
+  2. create the `ImportJob` as the master-data route does;
+  3. enqueue `IMasterDataImportJobService.ExecuteImportAsync`;
+  4. store `ImportJobID`.
+
+  A repeated or concurrent confirm returns the same job (row lock + unique key).
+- **Status:** the session reads the job:
+  - Done → Completed;
+  - PartiallyDone, or rows rejected by the wizard → CompletedWithErrors;
+  - Failed → Failed.
+
+  The terminal state is saved when first seen.
+- **Results:** the importer's counts and its error file (link re-signed on each request), plus the wizard's own skipped and rejected rows.
+- **Access:** platform admins with the master-data import permission. Support access is refused (IW-D9). The wizard's switches are checked on every request.
+- **FE contract:** BE `docs/ImportWizard-FE.md`, covering endpoints, payloads, statuses and error texts.
+- **Regression:** no edits to existing import files (shown in the package diff), and existing tests stay green.
+- **Tests:** idempotency, job fields, status mapping, permission, support-access refusal, switches off.
+- **Milestone M1:** an end-to-end Contacts import with a hand-written recipe, before any AI.
+
+### P5 — Saved recipes (platform-wide) · size M
+
+- **Saving:** after approval the user can save the recipe under a name.
+  - The header signature is the normalized header texts in order, plus the sheet structure.
+  - `CreatedBy` and `OrganizationID` are recorded.
+  - File-level values are not saved.
+- **Matching:**
+  - Platform-wide on target + signature.
+  - Order: the newest from the user's own organization, then the most used platform-wide.
+  - The user can switch to another match.
+- **Another organization's value maps** are flagged for confirmation in review (IW-D4).
+- **Analysis job:** a match is applied and checked, then the session goes straight to Preview (still one confirm click). A failed check goes back to RecipeReview.
+- **Versions:** editing creates a new version. Each session records the profile and version it used, and use count and last used are updated.
+- **Endpoints:** list and search, get with versions, rename, archive.
+- **Tests:** signature stability (case, spaces), matching order, versioning, cross-organization flags, Preview reached with no AI call.
+
+### P6 — AI, simple path · size M
+
+- **Price adapter** (works around the cycle):
+  - DataHub defines `IImportAiPricing` and its own `ImportAiUsage` record.
+  - `Hosts/API/ImportWizard/ImportAiPriceAdapter.cs` implements them with Ask Caboodle's `ModelPrices`. There is one price list, and no Intelligence file changes.
+- **Claude client** (`ImportAiClient`, IW-D6):
+  - Anthropic SDK 12.55.0 added to DataHub.Application.
+  - It uses Ask Caboodle's key, read from configuration (`IntelligenceSettings:ClaudeApiKey`).
+  - It retries with back-off on rate limits.
+- **Prompt:**
+  - Rules, and the sheet treated as untrusted data.
+  - The target's fields, the detected layout, the headers, and up to 20 sample rows (cells cut to 200 characters).
+  - Output: a recipe as JSON. Structured outputs are used if the model supports them; the validator runs either way, with one retry on invalid output.
+- **Ledger:** one row per call, including failures, plus session totals.
+- **Budget:**
+  - The month's ledger total is compared with the setting.
+  - Alerts go out once at 50 / 80 / 100 % through `IMailService`.
+  - At 100 % AI is off for the month, and the fallback is name/synonym matching with FuzzySharp (already in DataHub). The same fallback applies when `AiEnabled` is off.
+- **Caps and "ask again":** `POST sessions/{id}/ask-again` with a note, within the session cap (IW-Q43).
+- **Tests:**
+  - a stubbed Anthropic HTTP client (`AnthropicClient` has a settable `HttpClient`);
+  - refused outputs (invented columns, unknown operations, missing required fields);
+  - budget thresholds and the stop at 100 %;
+  - caps, the fallback, the ledger on failure.
+- **Optional live smoke:** one real call, about $0.01–0.07, only with the owner's go-ahead.
+
+### P7 — AI, sandbox path · size L
+
+- **Trimmed copy:** the first 200 and last 50 rows of each sheet, with merged ranges and header rows kept.
+  - XLSX is written with ClosedXML from our grid; CSV is cut by lines.
+  - Cell formatting such as bold isn't carried over (the reader doesn't expose it). Values and merges are what Claude needs.
+- **Sandbox call:**
+  - The copy is uploaded through the Files API.
+  - The code execution tool (`CodeExecutionTool20260521`) runs with a container-upload block, at most 10 turns and 3 minutes, with paused turns handled.
+  - The final answer is the recipe, run through the same validator.
+  - Usage is summed over the turns.
+- **Deletion:** the file is deleted right after the AI step, recording `AnthropicFileId` and `FileDeletedOn`. Cleanup (P8) retries failed deletions.
+- **Path choice:** the sandbox runs when the detector says messy, or once as a step-up when the simple path's recipe fails the checks. `SandboxEnabled` turns it off.
+- **Check during the package:** can a container be deleted before Anthropic's 30-day window ends (follow-up L8)?
+- **Tests:** stubbed multi-turn exchanges, caps, step-up, deletion and its retry, the ledger.
+- **Live smoke:** one real messy file, about $0.10–0.30, only with the owner's go-ahead. It also confirms code execution works on our key (IW-D7).
+
+### P8 — Operations: cleanup, settings, usage · size M
+
+- **Cleanup job** (recurring, registered in DataHub's `Startup.cs`). It is idempotent and records its state.
+  - Inactive sessions → Expired after 14 days.
+  - Source and generated files are deleted at terminal states.
+  - Error reports of wizard imports are deleted after 7 days.
+  - Failed Anthropic file deletions are retried.
+- **Admin endpoints:**
+  - **Settings:** get and update the switches and budget.
+  - **Usage:** this month against the budget; spend by day, organization, brand, user, target, model and path; sessions by AI path, saved recipe or manual; average cost.
+  - **Session detail:** the session with its AI calls.
+- **Tests:** each cleanup rule (time is injected), settings validation, usage sums.
+
+### P9 — Frontend in caboodle.admin · size L
+
+- **Branch:** `feature/CS-1292-import-wizard` from caboodle.admin's `develop` (confirmed at the start of P9).
+- **Screens:**
+  - **Entry:** pick the target (Contacts).
+  - **Upload:** chunked, CSV/XLSX, reusing the patterns of `StoreImportUpload` / `useStoreImport`.
+  - **Analyzing:** polling.
+  - **Recipe review:**
+    - the plain sentences and the mapping table;
+    - skip rules, formats, file-level values (brand picker);
+    - "ask Claude again";
+    - switching saved recipe;
+    - confirming another organization's value maps.
+  - **Preview:** 50 rows, counts, the rejected list, and the block over 10 %.
+  - **Results:** counts and the error file.
+  - **Session list** with resume.
+  - **Admin:** usage and settings.
+- **Tests:** whatever caboodle.admin uses, checked at the start of P9.
+- **Run:** against the local API from the worktree.
+
+### P10 — Real-file comparison · size S + paid
+
+1. **Free, as soon as the files arrive** (it can run during P3):
+   - I go through the owner's files and write the expected output for each.
+   - I check that a recipe can express each one; missing operations are added to P3's list.
+2. **Paid, after P7, on "run the paid check":**
+   - option 2 vs option 3, Haiku 5.5 vs Sonnet 5.5;
+   - measured: row counts, exact values, whether a recipe could express each file, cost and time.
+   - **About $5.**
+3. **Output:** the model choice (IW-Q37), the final operation list, measured costs in the cost doc, and new decisions.
+
+### P11 — Pilot readiness · size S
+
+- A checklist for the owner:
+  - the feature flag is off by default;
+  - the S3 lifecycle rule (DevOps, L7);
+  - a short admin guide;
+  - a review of the follow-ups;
+  - the release coupling with Ask Caboodle (IW-D12).
+- Enabling it in an environment is the owner's step.
+
+---
+
+## 4. Order and milestones
+
+| Milestone | After | What you can see |
+|---|---|---|
+| **M1** | P4 | A Contacts file imported end to end through a hand-written recipe. Engine, checks and handoff proven, no AI |
+| **M2** | P6 | Clean files get an AI recipe |
+| **M3** | P7 | Messy files get an AI recipe from the sandbox |
+| **M4** | P9 | The admin screens |
+| **M5** | P10 | Measured quality and cost, then the pilot |
+
+The plain code comes first (P1–P5), so most of the work is tested before any AI money is spent. Sizes S / M / L are relative effort, not time estimates.
+
+---
+
+## 5. Risks and how they're handled
+
+| Risk | Handling |
+|---|---|
+| DataHub ↔ Intelligence reference cycle | Price adapter in the API host (P6). No Ask Caboodle file changes |
+| The other session's database | Own `caboodle_iw` (P0) |
+| Migration conflicts when `feature/ask-caboodle` moves | Few wizard migrations. On a merge the snapshot is regenerated; the owner manages merges, as for Ask Caboodle |
+| Large files and memory | Readers stream; the engine works row by row; limits are checked before parsing |
+| `.xls` needs the code-pages encoding provider | Registered once in P2 |
+| The SDK on net6 (System.Text.Json 10 warnings) | Already known from Ask Caboodle; no new risk |
+| Code execution or the Files API not enabled for our key | Found by the P7 live smoke. The simple path works without it |
+| Wrong brand name in Organization Name | A brand picker offers the value; the importer still rejects unknown names |
+| AI answers differ from run to run | The recipe is saved and reused. Checks catch a bad recipe. AI never approves |
+
+---
+
+## 6. Decisions in this plan (approved 2026-11-22, all as recommended)
+
+| # | Decision | Recommendation |
+|---|---|---|
+| PL-1 | Database for the worktree | Own copy `caboodle_iw`, so the other session's database is never touched |
+| PL-2 | Commit message format | `CS-1292: Import Wizard P<n> - <what changed>`, one line, no trailer, matching develop's `CS-xxxx: …` style |
+| PL-3 | How the wizard reaches the shared price list | Adapter in the API host. The alternative, moving `ModelPrices` to a shared project, changes Ask Caboodle files |
+| PL-4 | Contacts `Organization Name` | A brand picker as a file-level value, or a column when the file has it |
+| PL-5 | When the screens come | After P8 as listed. **Alternative:** right after P5, so you can click through M1 and saved recipes before the AI packages |
+| PL-6 | Session list | Your own sessions by default, with an "all" filter for platform admins |
+
+---
+
+## 7. Docs to keep current
+
+- **This plan:** §8 status after each package.
+- **The decisions log:** new IW-D… for anything decided during a package.
+- **The follow-ups file:** anything found along the way.
+- **BE `docs/ImportWizard-FE.md`:** from P4.
+
+---
+
+## 8. Status
+
+| Package | Status | Commit |
+|---|---|---|
+| P0 Setup | **done 2026-11-22.** Worktree on `feature/CS-1292-import-wizard` at `0d09ed0e3` (clean). `caboodle_iw` is a 4.6 GB copy (164 tables, 213 migrations, last `20261121143848_AddAskCaboodleSyncBatchGrants`). Baseline: build 0 errors (3,405 existing warnings, 96 s); tests **10,525 passed** in 17 projects, 0 failed (54 s). The API check against `caboodle_iw` passed (7 connections, none to `caboodle_dev`) | none (no BE changes) |
+| P1 Foundation | **next**: plan to be posted for go-ahead | — |
+| P2 Upload, reading, detection | not started | — |
+| P3 Recipe engine and checks | not started | — |
+| P4 Handoff (M1) | not started | — |
+| P5 Saved recipes | not started | — |
+| P6 AI simple path (M2) | not started | — |
+| P7 AI sandbox path (M3) | not started | — |
+| P8 Operations | not started | — |
+| P9 Frontend (M4) | not started | — |
+| P10 Real-file comparison (M5) | free part waits for the owner's files | — |
+| P11 Pilot readiness | not started | — |
