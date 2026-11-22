@@ -27,6 +27,7 @@ The approved recipe is saved, so the next file with the same layout needs no AI 
 | File | What it holds |
 |---|---|
 | [import-wizard-plan.md](import-wizard-plan.md) | **The implementation plan:** how to work, facts checked in the BE, architecture, packages P0–P11, milestones, risks, status. Start here in a new session |
+| [import-wizard-sample-files-review.md](import-wizard-sample-files-review.md) | What the owner's five real files hold, what the wizard can extract, the promotions analysis, and the design changes that came from it (IW-D18–IW-D23). Structure only, no customer data |
 | [import-wizard-questions.md](import-wizard-questions.md) | Every question by category, with the recommendation and the **owner's answer** (2026-11-22) |
 | [import-wizard-followups.md](import-wizard-followups.md) | Items deliberately left for later, and issues found outside this ticket. Tracked here; no Jira tickets are created |
 | [import-wizard-decisions.md](import-wizard-decisions.md) | The agreed approach, the recipe design, the checks, the Claude and sandbox design, the reasoning behind each question, and the decisions log |

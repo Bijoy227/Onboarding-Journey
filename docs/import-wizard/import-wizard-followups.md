@@ -34,3 +34,8 @@ Found during discovery on 2026-11-21. Details in [discovery §11](import-wizard-
 | L7 | S3 lifecycle rule on `imports/wizard/` as a safety net (Q13) | Needs DevOps | Before production |
 | L8 | Can a sandbox container be deleted before Anthropic's 30-day reuse window ends (Q42)? | To check during the build | Sandbox package |
 | L9 | CS-1276 §8.2: one line saying saved recipes live in the shared `MappingProfiles` (Q49) | The owner's document | Before CS-1276 starts |
+| L10 | KeHE "Brand Item Location" import: which Caboodle table takes KeHE item × DC data (IW-D23) | Skipped by the owner for now | The owner brings it back |
+| L11 | Name → ID matching step (retailers, banners, distributors, products), reusing DataHub's entity-resolution aliases | Needed by promotions and price lists, not by Contacts | Promotions (IW-D22) |
+| L12 | "Packet" mode: one workbook feeds several targets (e.g. the onboarding checklist: product specs + price list) | v1 is one target per session; the user can upload the same file again | After v1 |
+| L13 | Meaning carried by font colour (e.g. "red name = cc on all emails") isn't read | ExcelDataReader doesn't expose font colour, and Contacts has no such field | If a target ever needs it |
+| L14 | Broker users (the onboarding checklist's broker sheet) have no importer; they're IAM users and invitations | Outside the wizard's targets | If the owner wants it |

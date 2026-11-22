@@ -1,6 +1,6 @@
 # Import Wizard (CS-1292) — Implementation Plan
 
-**Date:** 2026-11-22 · **Status:** approved 2026-11-22, with PL-1–PL-6 as recommended (IW-D16). P0 done; P1 next (§8).
+**Date:** 2026-11-22 · **Status:** proposal, waiting for the owner's approval. No code yet.
 **Builds on:** decisions IW-D1–IW-D15 in [import-wizard-decisions.md](import-wizard-decisions.md), with the answers in [import-wizard-questions.md](import-wizard-questions.md) and costs in [import-wizard-ai-cost.md](import-wizard-ai-cost.md).
 
 **Starter prompt for a new session:**
@@ -22,16 +22,6 @@
    3. the owner reviews;
    4. **one-line commit**: `CS-1292: Import Wizard P<n> - <what changed>`. No trailer. Never push unless asked.
 4. **Local database only.** The worktree uses its own copy, `caboodle_iw` (P0), so its migrations never touch the other session's `caboodle_dev`. Never connect to staging or production.
-   - **Running the API from the worktree:** four settings must point at `caboodle_iw`, or the API reaches `caboodle_dev` (found in P0):
-     - `DatabaseSettings__ConnectionString`;
-     - `HangfireSettings__Storage__ConnectionString`, Hangfire's own setting;
-     - `IntelligenceSettings__ReadOnlyConnectionString` and `IntelligenceSettings__AdminReadOnlyConnectionString`, Ask Caboodle's read-only connections, set as **user environment variables** on this machine.
-   - [tools/iw-api-check.ps1](tools/iw-api-check.ps1) sets all four in-process (credentials are never printed), starts the API on port 5199, reports which database each connection uses, then stops it. P4 and P9 reuse it.
-   - **Recurring jobs run whenever the worktree API runs.** The config can't empty Hangfire's queues, because the .NET 6 binder appends to the built-in `default` queue. All 6 jobs are database-only and run against the copy: soft-delete purge, unverified-account cleanup, store-cleanup relink and scan, and the Ask Caboodle example and pin checks. None calls Claude or another service.
-   - **To recreate the copy:** run [tools/iw-db-copy.ps1](tools/iw-db-copy.ps1). It refuses a non-local host or an existing `caboodle_iw`, and never drops anything.
-   - **Migrations:** run [tools/iw-ef.ps1](tools/iw-ef.ps1) with `add <Name>`, `update`, `list` or `remove`. It always uses Development and `caboodle_iw`.
-   - **Checking the databases:** [tools/iw-db-status.ps1](tools/iw-db-status.ps1) is read-only. It shows the migration count and the wizard tables in `caboodle_dev` and `caboodle_iw`.
-   - **Opt-in database tests:** [tools/iw-dbtests.ps1](tools/iw-dbtests.ps1) sets `IMPORT_WIZARD_CONNECTION_STRING` to `caboodle_iw` in-process.
 5. **Migration safety** (from Ask Caboodle):
    - Always `--context MainDbContext`, and build first.
    - Set `ASPNETCORE_ENVIRONMENT=Development` and pass `--connection "<caboodle_iw>"`. Without that, `dotnet ef` loads `appsettings.Production.json` (prod RDS).
@@ -73,11 +63,6 @@
 | **Email** goes through `IMailService` | used by `AskBudgetMonitor` | Budget alerts reuse it |
 | **Anthropic SDK 12.55.0** is referenced only by Intelligence.Application. It contains the code execution, container upload and Files API types | csproj; package DLL | DataHub adds the same package version |
 | `tests/DataHub.Application.Test` exists. ExcelDataReader is not referenced anywhere | | Tests go there; the package is new (IW-D10) |
-| **Hangfire has its own connection string**, `HangfireSettings:Storage:ConnectionString`. Environment variables override the JSON settings (`Hosts/API/Configurations/Startup.cs`) | `BuildingBlocks/Infrastructure/BackgroundJobs/Startup.cs` | Found in P0. See §0 item 4 |
-| **Ask Caboodle's read-only connections** come from user environment variables, not appsettings | `IntelligenceOptions.cs`; machine environment | Found in P0. See §0 item 4 |
-| **Only `IRepository<>` is registered generically**, not `IReadRepository<>` | `Modules.Shared.Infrastructure/Configurations/Startup.cs:45` | Found in P1 (the API's startup validation caught it). Wizard code injects `IRepository<T>` |
-| **EF Core 6's runtime model (`context.Model`) leaves out check constraints** | EF Core 6 | Found in P1. Model tests read `IDesignTimeModel` |
-| **`MainDbContext` is now `partial`**, and the wizard's DbSets and mappings live in `MainDbContext.ImportWizard.cs` | P1 | Keeps merge conflicts with Ask Caboodle to two lines in `MainDbContext.cs` |
 
 ---
 
@@ -211,6 +196,11 @@ Each package lists what it builds, the tests that prove it, and when it's done. 
   - repeated headers, notes and footers.
 
   It returns candidates with a confidence and reasons, and decides **clean vs messy**, which picks the AI path in P6/P7.
+- **Added after the sample review (IW-D20):**
+  - The reader records **hidden rows and hidden columns**, and the detector reports rows hidden inside a table as "probably filtered: include them?".
+  - Sheets that look like a **form or calendar** (repeated labelled blocks, several month rows) are reported as such, with no header guessed.
+  - When several sheets hold tables, the user is asked to choose and the best one is suggested.
+  - The owner's sample files are covered by the opt-in test `ImportWizardSampleFilesTests` (`IMPORT_WIZARD_SAMPLES`).
 - **Analysis job** (Hangfire, `IImportWizardAnalysisJob`): reads, detects, stores the layout and moves to RecipeReview with a recipe skeleton. P5–P7 plug into this job.
 - **Endpoints:** list targets, get session, list sessions (own by default, all for admins), cancel.
 - **Fixtures:** messy workbooks are generated in test code with ClosedXML (already present): multi-row headers, merged cells, notes, footers, several tables, repeated headers. The owner's real files stay outside the repo and are read only by opt-in tests through an environment variable (IW-D14).
@@ -227,6 +217,15 @@ Each package lists what it builds, the tests that prove it, and when it's done. 
   - skip rules, fill down, month columns into rows, appending same-layout sheets;
   - copy, combine, split, constant, default;
   - trim, case, value map, explicit dates and Excel serial dates, number formats, IDs as text.
+  - **Added from the samples (IW-D19):**
+    - split stacked cells into one row per line, checking that the lines line up;
+    - column groups to rows;
+    - columns to rows with the header split into values (distributor + region);
+    - UPC and phone cleanup (dashes, prefixes such as "Cell:");
+    - blank markers ("n/a", "N/A", "-").
+- **Typed records at the centre (IW-D18):**
+  - The engine outputs records keyed by target field, with each row's outcome.
+  - A **writer** per handoff kind saves them. P3 builds the CSV-template writer; the command writer comes with promotions (PR3), and canonical rows with CS-1276.
 - **Checks** (decisions [Checks](import-wizard-decisions.md#checks-that-keep-bad-data-out)):
   - row accounting, totals, round trip through `FileExportHelper.GetRecords<T>`;
   - IDs as text, damaged IDs, UPC leading zero rejected for now;
@@ -266,6 +265,17 @@ Each package lists what it builds, the tests that prove it, and when it's done. 
 - **Regression:** no edits to existing import files (shown in the package diff), and existing tests stay green.
 - **Tests:** idempotency, job fields, status mapping, permission, support-access refusal, switches off.
 - **Milestone M1:** an end-to-end Contacts import with a hand-written recipe, before any AI.
+
+### PR — Simple (brand-approved) promotions, the first new-import target after M1 (IW-D22) · size L in total
+
+Analysis in [the sample review §3](import-wizard-sample-files-review.md#3-promotions-in-detail). Where these packages sit relative to P5–P9 is confirmed at PR0.
+
+| Package | What it adds |
+|---|---|
+| **PR0 — Rules discussion** (no code) | With the owner: how a retailer's deal maps to APL lines (all of the brand's lines at that retailer?), how a distributor-wide deal ("KeHE National OI") reaches retailers, the deal grammar, plan year and dates, what "Submission status" maps to |
+| **PR1 — Block and calendar layouts** | A second layout family in the recipe: blocks found by an anchor label, each block flipped (months into rows), values taken from the block title |
+| **PR2 — Deal parser and matching** | A rule-based parser for the common deal patterns, with a "needs review" count for the rest. Retailer matching to CRM, with confirmation. Expansion to APL lines by the PR0 rules |
+| **PR3 — Command writer** | Saves through the existing simple-promotion create path and its validation (APL check, one event per month). AI suggestions for unparsed deals come with P6 |
 
 ### P5 — Saved recipes (platform-wide) · size M
 
@@ -311,7 +321,7 @@ Each package lists what it builds, the tests that prove it, and when it's done. 
 
 ### P7 — AI, sandbox path · size L
 
-- **Trimmed copy:** the first 200 and last 50 rows of each sheet, with merged ranges and header rows kept.
+- **Trimmed copy:** **only the chosen table**, never the whole workbook (IW-D21): its first 200 and last 50 rows, with merged ranges and header rows kept. **Columns that look like credentials** (password, credential, token, secret, login) are blanked out before upload.
   - XLSX is written with ClosedXML from our grid; CSV is cut by lines.
   - Cell formatting such as bold isn't carried over (the reader doesn't expose it). Values and merges are what Claude needs.
 - **Sandbox call:**
@@ -386,6 +396,7 @@ Each package lists what it builds, the tests that prove it, and when it's done. 
 | Milestone | After | What you can see |
 |---|---|---|
 | **M1** | P4 | A Contacts file imported end to end through a hand-written recipe. Engine, checks and handoff proven, no AI |
+| **M1b** | PR3 | Simple promotions imported from a calendar file, the first target with no existing importer (IW-D22) |
 | **M2** | P6 | Clean files get an AI recipe |
 | **M3** | P7 | Messy files get an AI recipe from the sandbox |
 | **M4** | P9 | The admin screens |
@@ -411,7 +422,7 @@ The plain code comes first (P1–P5), so most of the work is tested before any A
 
 ---
 
-## 6. Decisions in this plan (approved 2026-11-22, all as recommended)
+## 6. Decisions in this plan (confirmed with plan approval)
 
 | # | Decision | Recommendation |
 |---|---|---|
@@ -437,11 +448,12 @@ The plain code comes first (P1–P5), so most of the work is tested before any A
 
 | Package | Status | Commit |
 |---|---|---|
-| P0 Setup | **done 2026-11-22.** Worktree on `feature/CS-1292-import-wizard` at `0d09ed0e3` (clean). `caboodle_iw` is a 4.6 GB copy (164 tables, 213 migrations, last `20261121143848_AddAskCaboodleSyncBatchGrants`). Baseline: build 0 errors (3,405 existing warnings, 96 s); tests **10,525 passed** in 17 projects, 0 failed (54 s). The API check against `caboodle_iw` passed (7 connections, none to `caboodle_dev`) | none (no BE changes) |
-| P1 Foundation | **Done 2026-11-22** (IW-D17). Six tables in migration `20261122143458_AddImportWizard`, applied to `caboodle_iw` only (`caboodle_dev` untouched). Session states and their allowed moves; settings with defaults (wizard off); options; target registry with Contacts (9 fields) plus a drift check. **10,682 tests green** (157 new); new-code coverage 98.1 %; no new warnings. The opt-in database round trip passes on `caboodle_iw` | `163441e58` |
-| P2 Upload, reading, detection | **P2a committed `225323642`** (2026-11-22). Owner sample files reviewed the same day, before P2b. P2a: Covers endpoints, upload with its size guard, type checks, the ExcelDataReader reader (CSV too), the workbook scan and the analysis job (ends in RecipeReview with a sheet summary). It also makes the session status a concurrency token (empty migration `ImportWizardSessionStatusConcurrency`, applied to `caboodle_iw` only). **10,766 tests green**, wizard-code coverage 97.1 %, no new warnings. P2b (detector and preview) follows the P2a commit | — |
+| P0 Setup | **next**, after plan approval | — |
+| P1 Foundation | not started | — |
+| P2 Upload, reading, detection | not started | — |
 | P3 Recipe engine and checks | not started | — |
 | P4 Handoff (M1) | not started | — |
+| PR0–PR3 Simple promotions (IW-D22) | after M1; PR0 is a rules discussion with the owner | — |
 | P5 Saved recipes | not started | — |
 | P6 AI simple path (M2) | not started | — |
 | P7 AI sandbox path (M3) | not started | — |
