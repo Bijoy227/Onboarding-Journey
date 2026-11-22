@@ -142,6 +142,7 @@
 
 | Item | Who | What |
 |---|---|---|
+| P4-7 | Owner | Optional: say whether to run the M1 import once through the local API. It would upload a synthetic file to the AWS bucket the local settings point at |
 | Q53 | Owner | Put 5–10 real messy files in a folder outside the repo, e.g. `D:\Fork\import-wizard-samples\`. They may be any targets, but Contacts-like files help slice 1 most |
 | Q54 | Owner | Say "run the paid check" when it's proposed, after the AI path is built |
 | Q49 | Owner | One-line update to CS-1276 §8.2: saved recipes live in the shared `MappingProfiles` |
