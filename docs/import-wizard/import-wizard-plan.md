@@ -29,6 +29,9 @@
    - [tools/iw-api-check.ps1](tools/iw-api-check.ps1) sets all four in-process (credentials are never printed), starts the API on port 5199, reports which database each connection uses, then stops it. P4 and P9 reuse it.
    - **Recurring jobs run whenever the worktree API runs.** The config can't empty Hangfire's queues, because the .NET 6 binder appends to the built-in `default` queue. All 6 jobs are database-only and run against the copy: soft-delete purge, unverified-account cleanup, store-cleanup relink and scan, and the Ask Caboodle example and pin checks. None calls Claude or another service.
    - **To recreate the copy:** run [tools/iw-db-copy.ps1](tools/iw-db-copy.ps1). It refuses a non-local host or an existing `caboodle_iw`, and never drops anything.
+   - **Migrations:** run [tools/iw-ef.ps1](tools/iw-ef.ps1) with `add <Name>`, `update`, `list` or `remove`. It always uses Development and `caboodle_iw`.
+   - **Checking the databases:** [tools/iw-db-status.ps1](tools/iw-db-status.ps1) is read-only. It shows the migration count and the wizard tables in `caboodle_dev` and `caboodle_iw`.
+   - **Opt-in database tests:** [tools/iw-dbtests.ps1](tools/iw-dbtests.ps1) sets `IMPORT_WIZARD_CONNECTION_STRING` to `caboodle_iw` in-process.
 5. **Migration safety** (from Ask Caboodle):
    - Always `--context MainDbContext`, and build first.
    - Set `ASPNETCORE_ENVIRONMENT=Development` and pass `--connection "<caboodle_iw>"`. Without that, `dotnet ef` loads `appsettings.Production.json` (prod RDS).
@@ -72,6 +75,9 @@
 | `tests/DataHub.Application.Test` exists. ExcelDataReader is not referenced anywhere | | Tests go there; the package is new (IW-D10) |
 | **Hangfire has its own connection string**, `HangfireSettings:Storage:ConnectionString`. Environment variables override the JSON settings (`Hosts/API/Configurations/Startup.cs`) | `BuildingBlocks/Infrastructure/BackgroundJobs/Startup.cs` | Found in P0. See §0 item 4 |
 | **Ask Caboodle's read-only connections** come from user environment variables, not appsettings | `IntelligenceOptions.cs`; machine environment | Found in P0. See §0 item 4 |
+| **Only `IRepository<>` is registered generically**, not `IReadRepository<>` | `Modules.Shared.Infrastructure/Configurations/Startup.cs:45` | Found in P1 (the API's startup validation caught it). Wizard code injects `IRepository<T>` |
+| **EF Core 6's runtime model (`context.Model`) leaves out check constraints** | EF Core 6 | Found in P1. Model tests read `IDesignTimeModel` |
+| **`MainDbContext` is now `partial`**, and the wizard's DbSets and mappings live in `MainDbContext.ImportWizard.cs` | P1 | Keeps merge conflicts with Ask Caboodle to two lines in `MainDbContext.cs` |
 
 ---
 
@@ -432,8 +438,8 @@ The plain code comes first (P1–P5), so most of the work is tested before any A
 | Package | Status | Commit |
 |---|---|---|
 | P0 Setup | **done 2026-11-22.** Worktree on `feature/CS-1292-import-wizard` at `0d09ed0e3` (clean). `caboodle_iw` is a 4.6 GB copy (164 tables, 213 migrations, last `20261121143848_AddAskCaboodleSyncBatchGrants`). Baseline: build 0 errors (3,405 existing warnings, 96 s); tests **10,525 passed** in 17 projects, 0 failed (54 s). The API check against `caboodle_iw` passed (7 connections, none to `caboodle_dev`) | none (no BE changes) |
-| P1 Foundation | **next**: plan to be posted for go-ahead | — |
-| P2 Upload, reading, detection | not started | — |
+| P1 Foundation | **Done 2026-11-22** (IW-D17). Six tables in migration `20261122143458_AddImportWizard`, applied to `caboodle_iw` only (`caboodle_dev` untouched). Session states and their allowed moves; settings with defaults (wizard off); options; target registry with Contacts (9 fields) plus a drift check. **10,682 tests green** (157 new); new-code coverage 98.1 %; no new warnings. The opt-in database round trip passes on `caboodle_iw` | `163441e58` |
+| P2 Upload, reading, detection | **next**: plan posted 2026-11-22, waiting for the go-ahead | — |
 | P3 Recipe engine and checks | not started | — |
 | P4 Handoff (M1) | not started | — |
 | P5 Saved recipes | not started | — |
