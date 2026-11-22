@@ -39,3 +39,4 @@ Found during discovery on 2026-11-21. Details in [discovery §11](import-wizard-
 | L12 | "Packet" mode: one workbook feeds several targets (e.g. the onboarding checklist: product specs + price list) | v1 is one target per session; the user can upload the same file again | After v1 |
 | L13 | Meaning carried by font colour (e.g. "red name = cc on all emails") isn't read | ExcelDataReader doesn't expose font colour, and Contacts has no such field | If a target ever needs it |
 | L14 | Broker users (the onboarding checklist's broker sheet) have no importer; they're IAM users and invitations | Outside the wizard's targets | If the owner wants it |
+| L15 | The preview runs inside the request. A 50 MB workbook could get close to the gateway's time limit; the fix is a background job (RecipeReview → Analyzing → Preview, polled like the upload) | A 199,999-row file takes about 2 s; the contacts sample takes 0.1 s | A real file takes more than ~20 s to preview, or P10 |

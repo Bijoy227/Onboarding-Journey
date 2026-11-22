@@ -130,6 +130,12 @@
 |---|---|---|---|
 | Q55 | Separate tickets for the issues found during discovery? | Yes, separate tickets | **Owner: yes, separate tickets. Keep track, but create nothing in Jira.** Listed in [import-wizard-followups.md](import-wizard-followups.md) |
 
+## N. Raised during the build
+
+| ID | Question | Recommendation | Answer |
+|---|---|---|---|
+| Q56 | **Stacked cells that don't line up (P3-3), seen on the real contacts file.**<br>A hand-written recipe on "JSC Clients and Contact Info" gives 48 contacts from 14 brands but rejects **10 of 24 brand rows (42 %)**, so the preview stops at the 10 % threshold.<br>• 7 of the 10 differ only in the **phone** column (e.g. 3 names, titles and emails, but 1 phone)<br>• 1 differs only in **title**<br>• 2 differ in **email**<br>Options:<br>**A.** Keep P3-3 as is: the file must be fixed before it can be imported.<br>**B.** A recipe may mark columns that are dropped when they don't line up (here phone and title). For that row, those values are left blank and the row is listed with a warning; name and email must still line up. On this file: **2 of 24 rejected (8 %)**, under the threshold.<br>**C.** B, plus a single value in such a column is copied to every line (a shared office phone). That is a guess. | **B.** It never guesses who a phone belongs to, and it still catches name and email mix-ups | **Owner (2026-11-23): B.** Recorded as IW-D26; on the real file 22 of 24 rows are written and 2 rejected |
+
 ---
 
 ## Still waiting on an action
