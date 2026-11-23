@@ -1,6 +1,6 @@
 # Import Wizard — Sample Files Review
 
-**Date:** 2026-11-22 · **Files:** the owner's five real files in `docs/import-wizard/Sample Files/`. They are kept out of git by a local-only ignore rule (`.git/info/exclude`); never commit them (Q53).
+**Date:** 2026-11-22, updated 2026-11-23 · **Files:** the owner's real files in `docs/import-wizard/Sample Files/` (five, and a sixth on 2026-11-23). They are kept out of git by a local-only ignore rule (`.git/info/exclude`); never commit them (Q53).
 **Method:**
 - read locally only; nothing was sent to any AI service;
 - a structural look with Python `openpyxl` (merges, hidden rows, formulas, tables);
@@ -23,6 +23,7 @@ All five files passed the type check and read within the limits: 52 sheets in ab
 | **JSC Clients and Contact Info** | One sheet. A note in row 1 (merged), the header in row 2, one row per brand (26). Main contact in normal columns. **Team members stacked inside single cells, one per line**, across separate Name / Title / Email / Phone cells that line up by position. Some values are "n/a" / "N/A"; one brand's lines don't line up. A font colour carries meaning ("red name = cc on all emails") | **Yes, for Contacts**, with two new operations: (1) split stacked cells into one row per line, checking that the lines line up, and (2) turn the "main contact" and "team" column groups into rows. Also: "n/a" as blank, and splitting full names. Rows whose lines don't line up are flagged, never guessed. Font colour isn't read, so the "cc" meaning is lost (Contacts has no such field) |
 | **Onboarding Docs Checklist** (2 files, same template) | **Five sheets, five different things:** a to-do checklist; a "Brand Contact Sheet" holding **plaintext distributor and data-provider credentials** and kit pricing; broker users (role, first, last, email, region); a **Product Spec Sheet** (Caboodle's own ProductSpec template, `[*]` markers, header in row 4 under title rows); and a **Distributor price list** (header in row 4, one price column per distributor and region, dates like `06.23.2026`, "-" for none) | **Product Spec Sheet: yes.** Title rows are skipped; UPCs written with dashes need cleaning. **Price list: yes, with work:** the price columns become rows and each header splits into distributor + region; the date format is explicit; "-" means blank. **Broker users: no importer** (they're IAM users). **Credentials: never imported and never sent to AI.** **Checklist: not data** |
 | **Brand Item Location** (KeHE report) | **The same table three times:** the original report (title and timestamp rows, header in row 6, columns spread across merged cells), a cleaned copy (header in row 1, merged cells, one hidden row and column), and an **Excel table with 25 of 29 rows hidden by a filter**. Plus a notes summary sheet with a "Grand Total" row | The data is extractable once the user picks a sheet, and P2b must warn about filtered rows. **Skipped for now** (IW-D23): there's no decided Caboodle target for KeHE item × DC data |
+| **Promo performance report** (one brand; added 2026-11-23 as an example of the shapes to expect, **not a target**) | **9 sheets (3 hidden):** a dashboard; per-item and per-banner summaries (title rows, header in row 4, every value a formula); weekly store data (header in row 1, 17 columns, 43,599 rows of which a filter hides 43,527); a banner list; a notes sheet; hidden working sheets, one of them **1,282 columns wide** | Syndicated sales data, so no Caboodle import (DSR comes through CS-1276). **It showed a gap:** the reader refused the whole file because of the hidden wide sheet. Fixed in PR2a (PR2-24): a sheet over a limit is left out with a note. The opt-in test checks its shapes (PR2-26) |
 | **2026 Client Promotions** | **41 sheets, one per brand (13 hidden), each a calendar form.** 468 blocks, each one a distributor ("KeHE National OI") or a retailer. Each block has months across 12 columns and labelled rows below: Deal, Submission status / date / by, Dates running, deadlines, fees. **1,078 filled Deal cells** across 33 brands, from short codes ("15% OI", "20% Scan", "50% MCB BOGO", "15% OI + $0.15 scan") to narratives with dates, prices and notes in one cell | **Not with the v1 recipe.** It's a phase-2 target (IW-D22); see §3 |
 
 ## 3. Promotions in detail
@@ -126,3 +127,32 @@ Agreed with the owner on 2026-11-23, all as recommended. They drive PR1 (reading
 | PR0-15 | Approved and Accepted are imported by default; Submitted and Pending behind a switch; Denied never |
 | PR0-16 | Status, date and submitter go into Comments; "submitted to the retailer" is left for later |
 | PR0-17 | PR1–PR3 come next, before P5 |
+
+### What PR2a reads on the owner's file (2026-11-23, IW-D30)
+
+Counts only, from the opt-in test `ThePromotionsSampleDealsAreReadOrHeld`:
+
+- **Layout:** titles are two rows above the "Deal" row (not in the month row); column A of the title row says Retailer or Distributor.
+- **Records:** 853 deals; 7 blocks without a title and 1 month twice were rejected.
+- **Read: 315 (37 %).** OI 149, MCB 57, OI + MCB 34, scan 20, TPR 11, the rest mixes with fees.
+- **Held: 538.**
+
+  | Reason | Deals |
+  |---|---|
+  | A number left unread (free text with figures) | 258 |
+  | "% TPR" | 42 |
+  | EDLP | 42 |
+  | "% scan" | 30 |
+  | Dates starting outside their month | 29 |
+  | A value given twice | 21 |
+  | No value | 21 |
+  | Fees row not read, display fees, two amounts | 32 |
+  | A multi-buy price not in whole cents | 15 |
+  | A term without a value | 14 |
+  | BOGO | 9 |
+  | Two date ranges | 9 |
+  | "$ OI" | 8 |
+  | Dates Running not read, or one date | 6 |
+  | A month header that may change the deal | 2 |
+
+- **Status:** 668 imported by default, 184 behind the switch, 1 never; 277 deals are both read and imported by default.
