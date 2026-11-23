@@ -43,6 +43,8 @@ A repeat layout with a saved recipe costs **$0**.
 
 So the simple path costs well under the estimate above: on Haiku 5.5, $25 covers about 40,000 recipe calls.
 
+**Measured, held-deal suggestions (P6c paid check, 2026-11-23, IW-D40):** 30 synthetic held deals in 2 calls (25 + 5). Haiku 5.5: $0.0019 (about $0.0015 for a batch of 25), 28 of 30 right. Sonnet 5.5: $0.0216, 28 of 30 right. A run on the owner's 125 held deals (5 batches) is about $0.01 on Haiku 5.5.
+
 **Sandbox time.** Code execution is billed at $0.05 per hour after 1,550 free hours a month per Anthropic organization. A session uses a few minutes, so this is effectively $0. The free hours are shared with anything else in the organization that uses code execution.
 
 **Example month:** 500 new-layout files, half clean and half messy.
