@@ -2,11 +2,14 @@
 # - Main DB and Hangfire storage both point at caboodle_iw (built in-process from appsettings; credentials never printed).
 # - Ask Caboodle's read-only connections (user environment variables) are pointed at caboodle_iw as well.
 # - Reports which database each of the API process's PostgreSQL connections uses.
+# - The wizard's hourly cleanup job (P8a) is switched off, so the copy's Hangfire drops it: the local settings point at a real
+#   S3 bucket. -CleanupJob leaves it on, to check that the API registers it; run once more without it to drop it again.
 param(
     [string]$Worktree = 'D:\Fork\Caboodle BE Repository\caboodle.backend-import-wizard',
     [string]$Target = 'caboodle_iw',
     [int]$Port = 5199,
-    [int]$StartupSeconds = 150
+    [int]$StartupSeconds = 150,
+    [switch]$CleanupJob
 )
 $ErrorActionPreference = 'Stop'
 $bin = 'C:\Program Files\PostgreSQL\17\bin'
@@ -35,7 +38,8 @@ foreach ($name in @('IntelligenceSettings__ReadOnlyConnectionString', 'Intellige
     if ($value) { [Environment]::SetEnvironmentVariable($name, [regex]::Replace($value, 'Database=[^;]+', "Database=$Target"), 'Process') }
 }
 # Hangfire queues can't be emptied from config (the .NET 6 binder appends to the built-in "default" queue), so the
-# recurring jobs run against the copy. All of them are database-only.
+# recurring jobs run against the copy. All of them are database-only, except the wizard's cleanup job, kept off here.
+$env:ImportWizardSettings__CleanupEnabled = if ($CleanupJob) { 'true' } else { 'false' }
 
 $log = Join-Path $scratch 'iw-api-check.log'
 $process = Start-Process dotnet -ArgumentList @('run', '--no-build', '--project', "`"$apiProject`"") -WorkingDirectory (Split-Path $apiProject) `
@@ -62,6 +66,9 @@ try {
         Write-Host "API connections by database:"; $databases | ForEach-Object { Write-Host "  $_" }
     }
     Write-Host "caboodle_iw migrations: $(& "$bin\psql.exe" -d $Target -tAc 'select count(*) from "__EFMigrationsHistory"')"
+    Start-Sleep -Seconds 5
+    $registered = & "$bin\psql.exe" -d $Target -tAc "select count(*) from hangfire.set where key = 'recurring-jobs' and value = 'import-wizard-cleanup'"
+    Write-Host "Import wizard cleanup job: switched $(if ($CleanupJob) { 'on' } else { 'off' }), registered in Hangfire: $(if ($registered -eq '1') { 'yes' } else { 'no' })"
     Write-Host '--- last log lines:'
     Get-Content $log -Tail 8 | ForEach-Object { Write-Host "  $_" }
     $errors = @(Get-Content "$log.err" -ErrorAction SilentlyContinue)
@@ -69,5 +76,6 @@ try {
 }
 finally {
     if (-not $process.HasExited) { & taskkill /PID $process.Id /T /F | Out-Null }
+    Remove-Item Env:\ImportWizardSettings__CleanupEnabled -ErrorAction SilentlyContinue
     Write-Host 'API stopped.'
 }
