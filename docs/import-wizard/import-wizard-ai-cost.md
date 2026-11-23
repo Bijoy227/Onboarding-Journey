@@ -34,6 +34,15 @@ Prices are the ones in `ModelPrices.cs`, which match Anthropic's current list. T
 
 A repeat layout with a saved recipe costs **$0**.
 
+**Measured, simple path (P6b paid check, 2026-11-23, IW-D38):** six synthetic Contacts files of 5 rows, about 3,000–3,300 input and 350–760 output tokens a call (thinking included).
+
+| Model | Per recipe call | Six files + one ask-again | Fields right | Retries | Seconds a call |
+|---|---|---|---|---|---|
+| Haiku 5.5 | ≈ $0.0006 | $0.0044 | 40 of 40 | 0 | 3–10 |
+| Sonnet 5.5 | ≈ $0.010 | $0.0823 | 40 of 40 | 1 | 3–6 |
+
+So the simple path costs well under the estimate above: on Haiku 5.5, $25 covers about 40,000 recipe calls.
+
 **Sandbox time.** Code execution is billed at $0.05 per hour after 1,550 free hours a month per Anthropic organization. A session uses a few minutes, so this is effectively $0. The free hours are shared with anything else in the organization that uses code execution.
 
 **Example month:** 500 new-layout files, half clean and half messy.
@@ -41,7 +50,7 @@ A repeat layout with a saved recipe costs **$0**.
 - **Sonnet 5.5:** ≈ $40–90.
 - Repeats are free on top of that.
 
-**Choosing the model.** The paid comparison (Q54) decides. The likely outcome is Haiku 5.5 for the simple path and Sonnet 5.5 for the sandbox, with Opus 5.5 only if both miss.
+**Choosing the model.** The paid comparison (Q54) decides. **Simple path: Haiku 5.5 (IW-D38)**, as accurate as Sonnet 5.5 on the check at about a twentieth of the cost. For the sandbox the likely outcome is Sonnet 5.5, with Opus 5.5 only if both miss.
 
 **Caching and batching:**
 - **Prompt caching is worth it inside one sandbox session**, because each turn re-reads the same growing prefix. Across sessions it isn't worth it: the cache lasts 5 minutes and imports are infrequent.
