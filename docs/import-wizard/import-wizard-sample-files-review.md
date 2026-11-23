@@ -192,3 +192,7 @@ Read only, counts only, **nothing sent**: each file taken as a Contacts import.
 - **Credentials:** the two checklists each have 3 credential-like columns (their headers carry one of the five words), on another sheet than the one the prompt uses; the other files have none.
 - **Name matching:** 0 or 1 column per file maps to a Contacts field by name; these files' headers aren't Contacts' own.
 - **One table starts below the stored preview** (first 30 rows), so its prompt would carry headers only (L25).
+
+### What a run of deal suggestions would send (P6c, 2026-11-23, IW-D39)
+
+Read only, counts only, **nothing sent**, from the planner test on `caboodle_iw`: all 125 held deals have no values read, so a run would send 125 deals in 5 batches of 25, about 4,600–6,600 characters of data each. On Haiku 5.5 that is about $0.01 a run. The 552 deals waiting for a name answer would join once their names are answered.
