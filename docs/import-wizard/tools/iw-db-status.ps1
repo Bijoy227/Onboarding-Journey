@@ -19,7 +19,7 @@ $sql = @"
 select (select count(*) from "__EFMigrationsHistory") || ' migrations | last ' || (select max("MigrationId") from "__EFMigrationsHistory")
     || ' | wizard tables: ' || coalesce((select string_agg(table_name, ', ' order by table_name) from information_schema.tables
         where table_schema = 'DataHub' and table_name in ('ImportWizardSessions','ImportWizardSessionEvents','MappingProfiles',
-        'MappingProfileVersions','ImportAiCalls','ImportWizardPlatformSettings')), 'none')
+        'MappingProfileVersions','ImportAiCalls','ImportWizardPlatformSettings','ImportWizardSavedRecords')), 'none')
 "@
 foreach ($database in $Databases) {
     $result = & "$bin\psql.exe" -d $database -tAc $sql

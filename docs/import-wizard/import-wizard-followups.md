@@ -20,6 +20,7 @@ Found during discovery on 2026-11-21. Details in [discovery §11](import-wizard-
 | F6 | The BE calls `api/v1/kehe/supplier-brands`, which exists only on crawler `origin/staging`, not on `main` (prod) | BE `CrawlerClient`; crawler branches | Medium: fails in prod if the BE side ships first | By hand | — |
 | F7 | Crawler staging and prod read `.env.development` | crawler deploy | Medium | Scan | — |
 | F8 | `appsettings.*.json` in the BE hold plain-text secrets | BE | Already known | — | — |
+| F9 | Hangfire jobs carry no user: `CaboodleJobFilter`, which would pass the caller's ID to the job, is commented out, so a job saving through EF stamps `CreatedBy` with an empty ID unless it sets the user itself (the master-data importer and the wizard's promotions save do) | BE `BuildingBlocks/Infrastructure/BackgroundJobs/Startup.cs:40` | Low: wrong audit columns on rows background jobs write | By hand (PR3a) | — |
 
 ## 2. Deferred inside the Import Wizard
 
@@ -42,4 +43,8 @@ Found during discovery on 2026-11-21. Details in [discovery §11](import-wizard-
 | L16 | Duplicate emails or phones for the same brand, within the file or against existing contacts, are found only by the importer, after the import (its error file) | P4-5: the importer's error file lists them | Real runs show many |
 | L17 | Brand names in a file that don't match Caboodle's spelling are rejected by the preview (P4-3). The real contacts file had 9 of 24 unmatched against `caboodle_iw`. Today a `ValueMap` on Organization Name fixes it by hand; a helper could suggest the closest brands or remember aliases | Part of L11 (name → ID matching) | P6 (Claude could propose the value map), or L11 |
 | L18 | Title → retailer, banner or distributor answers stay in the recipe (PR2-16). Writing them back as DataHub aliases would let other imports reuse them, but approved aliases also drive DSR retailer matching platform-wide | Changes DSR matching for everyone; needs the owner and the DSR side | PR2b is in use and the same titles come back often |
+| L19 | Undo an import: delete the promotions one import saved (the saved-records table lists them) | Not asked for; deleting promotions has its own screen | A wrong import reaches a brand |
+| L20 | A promotions save that stops half way (the server stops) leaves the session Importing; the promotions saved so far are recorded | Rare; the job isn't retried | P8 (a sweep for stale Importing sessions) |
+| L21 | The Simple Entries screen's own create saves the promotion, then its events, not in one transaction: an events failure leaves an empty promotion. The wizard deletes it again (PR3-8); the screen is left as it was (PR3-2) | Outside the wizard; the screen's behaviour wasn't to change | The screen's owners want it |
+| L22 | The wizard's analysis job runs without a user (F9), so its session events get an empty `CreatedBy` | Audit only; the session itself records its creator | Next change to the analysis job, or P8 |
 | L15 | The preview runs inside the request. A 50 MB workbook could get close to the gateway's time limit; the fix is a background job (RecipeReview → Analyzing → Preview, polled like the upload) | A 199,999-row file takes about 2 s; the contacts sample takes 0.1 s | A real file takes more than ~20 s to preview, or P10 |

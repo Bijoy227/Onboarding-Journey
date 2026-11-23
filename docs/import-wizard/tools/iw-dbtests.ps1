@@ -1,7 +1,10 @@
 # Runs the opt-in Import Wizard database tests against caboodle_iw only.
 # Builds IMPORT_WIZARD_CONNECTION_STRING in-process from the local appsettings (credentials never printed).
 # -Project Infrastructure.Test with -Filter ImportWizardEndToEndTests runs the M1 end-to-end import (P4).
-# With IMPORT_WIZARD_SAMPLES set too, -Filter ImportWizardPromotionsSampleTests plans the owner's promotions file (PR2b; counts only).
+# With IMPORT_WIZARD_SAMPLES set too, -Filter ImportWizardPromotionsSampleTests plans the owner's promotions file and runs the
+# save checks on the plan (PR2b, PR3a; read only, counts only).
+# -Filter ImportWizardPromotionsEndToEndTests runs M1b (PR3a): a synthetic calendar saved as promotions, removed afterwards.
+# Lines holding a quote are withheld: messages can name brands or accounts.
 param(
     [string]$Worktree = 'D:\Fork\Caboodle BE Repository\caboodle.backend-import-wizard',
     [string]$Target = 'caboodle_iw',
@@ -22,7 +25,7 @@ Write-Host "Database tests in $Project against $Target, filter: $Filter"
 Push-Location $Worktree
 try {
     dotnet test "caboodle/tests/$Project/$Project.csproj" -nologo --filter $Filter --logger 'console;verbosity=detailed' 2>&1 |
-        Where-Object { $_ -match 'Passed |Failed |Passed!|Failed!|Error Message|Exception|\.cs:line|^\s*(preview|finished|rows \d+):|^\s*(deals|sheet brands|titles|plan)\b' -and $_ -notmatch 'warning' }
+        Where-Object { $_ -match 'Passed |Failed |Passed!|Failed!|Error Message|Exception|\.cs:line|^\s*(preview|finished|rows \d+|candidate|database|again):|^\s*(deals|sheet brands|titles|plan|save checks)\b' -and $_ -notmatch "warning|'" }
 }
 finally {
     Pop-Location

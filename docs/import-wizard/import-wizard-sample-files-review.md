@@ -165,3 +165,7 @@ Counts only, from the opt-in test `ImportWizardPromotionsSampleTests` (read only
 - **Titles:** matched by name 40, by distributor 13, by a DataHub retailer alias 11, with a note trimmed 4; 48 asked; 20 name an account with no APL lines for the brand.
 - **Deals:** 552 waiting for an answer, 125 held, 97 planned, 75 with no APL lines, 4 not imported by status.
 - **Plan:** 18 promotions for 10 brands, 6,334 lines, 16,161 events.
+
+### What PR3a's save checks say about that plan on `caboodle_iw` (2026-11-23, IW-D32)
+
+Read only, from the same opt-in test (no limits set, nothing saved): all 18 promotions would pass the checks the confirm runs (Approved Promotions on for all 10 brands, names free, nothing imported before, the Simple Entries grid's checks on fresh APL data). No brand refused.
