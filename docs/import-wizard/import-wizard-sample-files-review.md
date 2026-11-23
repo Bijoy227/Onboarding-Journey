@@ -156,3 +156,12 @@ Counts only, from the opt-in test `ThePromotionsSampleDealsAreReadOrHeld`:
   | A month header that may change the deal | 2 |
 
 - **Status:** 668 imported by default, 184 behind the switch, 1 never; 277 deals are both read and imported by default.
+
+### What PR2b plans from it on `caboodle_iw` (2026-11-23, IW-D31)
+
+Counts only, from the opt-in test `ImportWizardPromotionsSampleTests` (read only). `caboodle_iw` is a copy of dev data, so many of the file's names aren't there:
+
+- **Sheet brands:** 25 names; 14 matched, 11 asked.
+- **Titles:** matched by name 40, by distributor 13, by a DataHub retailer alias 11, with a note trimmed 4; 48 asked; 20 name an account with no APL lines for the brand.
+- **Deals:** 552 waiting for an answer, 125 held, 97 planned, 75 with no APL lines, 4 not imported by status.
+- **Plan:** 18 promotions for 10 brands, 6,334 lines, 16,161 events.
