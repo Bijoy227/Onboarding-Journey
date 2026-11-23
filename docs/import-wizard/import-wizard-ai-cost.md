@@ -12,7 +12,7 @@ Claude is used for one thing: **proposing a recipe** (decisions, [The recipe](im
 | Step | When it runs | What Claude gets |
 |---|---|---|
 | **Recipe, simple path** | A clean file: the detector finds one clear table and header | Target fields, source headers, at most 20 sample rows with cells cut to 200 characters. One call |
-| **Recipe, sandbox path** | A messy file: the detector is unsure, multi-row headers, merged cells, several tables, or the simple path's recipe failed the checks | Target fields plus a trimmed copy of the file (first 200 + last 50 rows per sheet) in Anthropic's code-execution sandbox. Several turns |
+| **Recipe, messy path** (P7, IW-D41; was "sandbox") | A messy file: the detector is unsure, multi-row headers, merged cells, several tables, or the simple path's recipe failed the checks | Target fields plus the suggested sheet's first 200 + last 50 rows as text (within 60,000 characters). **One call, nothing stored at Anthropic**: the code-execution sandbox was dropped because its containers can't be deleted (L8) |
 | **Ask again** | The user asks Claude again with a note | The previous recipe, the note and the same input as before. Capped per session |
 
 **No call at all when:**

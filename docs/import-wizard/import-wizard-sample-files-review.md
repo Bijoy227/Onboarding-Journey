@@ -193,6 +193,14 @@ Read only, counts only, **nothing sent**: each file taken as a Contacts import.
 - **Name matching:** 0 or 1 column per file maps to a Contacts field by name; these files' headers aren't Contacts' own.
 - **One table starts below the stored preview** (first 30 rows), so its prompt would carry headers only (L25).
 
+### What the messy path would send (P7, 2026-11-23, IW-D41)
+
+Read only, counts only, **nothing sent**: each messy file taken as a Contacts import, its suggested sheet read again with up to 200 + 50 rows.
+
+- **Messy files the messy path could take:** 5 of 6.
+- **Size:** 8 to 211 rows, 16 to 29 columns, 0 to 60 merged ranges, about 4,400 to 64,000 characters; one file reaches the 60,000-character budget, so its middle rows are left out.
+- **Credentials:** no cell with a credential word would be sent; no column on these sheets needed blanking (the checklists' credentials are on another sheet).
+
 ### What a run of deal suggestions would send (P6c, 2026-11-23, IW-D39)
 
 Read only, counts only, **nothing sent**, from the planner test on `caboodle_iw`: all 125 held deals have no values read, so a run would send 125 deals in 5 batches of 25, about 4,600–6,600 characters of data each. On Haiku 5.5 that is about $0.01 a run. The 552 deals waiting for a name answer would join once their names are answered.
