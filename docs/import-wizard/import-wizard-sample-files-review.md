@@ -182,3 +182,13 @@ Read only, counts only, same test:
 ### Saved-recipe signatures (P5b, 2026-11-23, IW-D35)
 
 Read only, counts only: a recipe made from what the detector found gives each of the 6 files a signature, the same when the file is read again. The two Onboarding Docs Checklist files (one template) share one, so a recipe saved for one is found for the other; the other four files each have their own.
+
+### What the AI prompt would carry (P6b, 2026-11-23, IW-D37)
+
+Read only, counts only, **nothing sent**: each file taken as a Contacts import.
+
+- **A table the prompt could carry:** 5 of 6 files; 1 of them is a clean table (the only kind sent at upload). The other file has no table.
+- **Size:** 9 to 29 columns, 0 to 20 sample rows, about 2,400 to 9,700 characters of data.
+- **Credentials:** the two checklists each have 3 credential-like columns (their headers carry one of the five words), on another sheet than the one the prompt uses; the other files have none.
+- **Name matching:** 0 or 1 column per file maps to a Contacts field by name; these files' headers aren't Contacts' own.
+- **One table starts below the stored preview** (first 30 rows), so its prompt would carry headers only (L25).

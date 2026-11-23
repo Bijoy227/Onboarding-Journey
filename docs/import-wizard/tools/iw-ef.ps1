@@ -1,7 +1,8 @@
 # Runs dotnet ef for the CS-1292 worktree against caboodle_iw only.
 # - ASPNETCORE_ENVIRONMENT=Development, so appsettings.Production.json (prod RDS) is never loaded.
 # - The main, Hangfire and Ask Caboodle read-only connections all point at caboodle_iw (built in-process; credentials never printed).
-# Usage: iw-ef.ps1 add <MigrationName> | iw-ef.ps1 update | iw-ef.ps1 list | iw-ef.ps1 remove
+# Usage: iw-ef.ps1 add <MigrationName> | iw-ef.ps1 update [<MigrationName>] | iw-ef.ps1 list | iw-ef.ps1 remove
+# update with a name moves caboodle_iw to that migration (back or forward), to check a migration's Down.
 param(
     [Parameter(Mandatory = $true)][ValidateSet('add', 'update', 'list', 'remove')][string]$Action,
     [string]$Name,
@@ -35,7 +36,10 @@ try {
             if (-not $Name) { throw 'add needs -Name.' }
             dotnet ef migrations add $Name @common
         }
-        'update' { dotnet ef database update @common --connection $targetConnection }
+        'update' {
+            if ($Name) { dotnet ef database update $Name @common --connection $targetConnection }
+            else { dotnet ef database update @common --connection $targetConnection }
+        }
         'list' { dotnet ef migrations list @common --connection $targetConnection }
         'remove' { dotnet ef migrations remove @common --connection $targetConnection }
     }
