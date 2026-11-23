@@ -45,6 +45,8 @@ So the simple path costs well under the estimate above: on Haiku 5.5, $25 covers
 
 **Measured, held-deal suggestions (P6c paid check, 2026-11-23, IW-D40):** 30 synthetic held deals in 2 calls (25 + 5). Haiku 5.5: $0.0019 (about $0.0015 for a batch of 25), 28 of 30 right. Sonnet 5.5: $0.0216, 28 of 30 right. A run on the owner's 125 held deals (5 batches) is about $0.01 on Haiku 5.5.
 
+**Measured, messy path (P7 paid check, 2026-11-23, IW-D42):** six synthetic messy workbooks, about 3,700–3,900 input tokens each. Sonnet 5.5: $0.0680 (about $0.011 a file), every file read right, 3.5–45 s a call. Haiku 5.5: $0.0050, 5 of 6 right (it kept filtered rows). **Sonnet 5.5 stays.** Far below the sandbox estimate above, which no longer applies (IW-D41).
+
 **Sandbox time.** Code execution is billed at $0.05 per hour after 1,550 free hours a month per Anthropic organization. A session uses a few minutes, so this is effectively $0. The free hours are shared with anything else in the organization that uses code execution.
 
 **Example month:** 500 new-layout files, half clean and half messy.
