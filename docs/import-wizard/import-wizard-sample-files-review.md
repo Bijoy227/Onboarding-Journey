@@ -178,3 +178,7 @@ Read only, counts only, same test:
 - **The same deals typed as 1 % OI for the whole month:** 113 become Planned and 12 NotImported (their status); none stays held and none clashes. The plan grows from 16,161 to 18,386 events.
 - No answer points at a place with no deal or with two deals.
 - **The deals list:** the file holds all 853 deals; 125 are held.
+
+### Saved-recipe signatures (P5b, 2026-11-23, IW-D35)
+
+Read only, counts only: a recipe made from what the detector found gives each of the 6 files a signature, the same when the file is read again. The two Onboarding Docs Checklist files (one template) share one, so a recipe saved for one is found for the other; the other four files each have their own.
