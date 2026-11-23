@@ -103,7 +103,7 @@ The session row also keeps running totals (`AiCalls`, `AiCostUsd`), so lists don
 **The wizard shares Ask Caboodle's API key** (Q35, the owner's answer). So:
 - **Anthropic can't split the two features.** Its reports show one total for the key, and our two ledgers (Ask Caboodle's tables and `DataHub.ImportAiCalls`) are the only split.
 - **Monthly check:** Anthropic's total for the key should equal the Ask Caboodle ledger plus the wizard ledger. A gap over a few percent means a call path is not being recorded in one of them.
-- **Tracing a call:** both ledgers keep the Anthropic request id, so a single call can be traced if the totals ever disagree.
+- **Tracing a call:** the wizard's ledger keeps the Anthropic request id, so a single call can be traced if the totals ever disagree. Ask Caboodle's doesn't yet (follow-up F10).
 - **Rate limits are shared.** The wizard's AI step runs in a background job and backs off on a rate-limit reply, so it can't fail an import. It does use some of the key's capacity at busy times.
 - **Free sandbox hours are shared** with anything else on the organization that uses code execution.
 - Whether the Console can put a hard spend limit on a workspace depends on the account. Our own budget guard is the control we can rely on.
