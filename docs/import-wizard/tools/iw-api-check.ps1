@@ -42,7 +42,7 @@ foreach ($name in @('IntelligenceSettings__ReadOnlyConnectionString', 'Intellige
 $env:ImportWizardSettings__CleanupEnabled = if ($CleanupJob) { 'true' } else { 'false' }
 
 $log = Join-Path $scratch 'iw-api-check.log'
-$process = Start-Process dotnet -ArgumentList @('run', '--no-build', '--project', "`"$apiProject`"") -WorkingDirectory (Split-Path $apiProject) `
+$process = Start-Process dotnet -ArgumentList @('run', '--no-build', '--no-launch-profile', '--project', "`"$apiProject`"") -WorkingDirectory (Split-Path $apiProject) `
     -RedirectStandardOutput $log -RedirectStandardError "$log.err" -PassThru -WindowStyle Hidden
 Write-Host "Started dotnet run (pid $($process.Id)) on port $Port against $Target"
 
