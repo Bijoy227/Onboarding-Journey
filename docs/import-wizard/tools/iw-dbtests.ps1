@@ -25,7 +25,7 @@ Write-Host "Database tests in $Project against $Target, filter: $Filter"
 Push-Location $Worktree
 try {
     dotnet test "caboodle/tests/$Project/$Project.csproj" -nologo --filter $Filter --logger 'console;verbosity=detailed' 2>&1 |
-        Where-Object { $_ -match 'Passed |Failed |Passed!|Failed!|Error Message|Exception|\.cs:line|^\s*(preview|finished|rows \d+|candidate|database|again):|^\s*(deals|sheet brands|titles|plan|save checks)\b' -and $_ -notmatch "warning|'" }
+        Where-Object { $_ -match 'Passed |Failed |Passed!|Failed!|Error Message|Exception|\.cs:line|^\s*(preview|finished|rows \d+|candidate|database|again|analysis|saved recipe|second upload):|^\s*(deals|sheet brands|titles|plan|save checks)\b' -and $_ -notmatch "warning|'" }
 }
 finally {
     Pop-Location
