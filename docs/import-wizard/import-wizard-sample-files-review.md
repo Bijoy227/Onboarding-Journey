@@ -169,3 +169,12 @@ Counts only, from the opt-in test `ImportWizardPromotionsSampleTests` (read only
 ### What PR3a's save checks say about that plan on `caboodle_iw` (2026-11-23, IW-D32)
 
 Read only, from the same opt-in test (no limits set, nothing saved): all 18 promotions would pass the checks the confirm runs (Approved Promotions on for all 10 brands, names free, nothing imported before, the Simple Entries grid's checks on fresh APL data). No brand refused.
+
+### What answers for single deals do to it (PR3b, 2026-11-23, IW-D33)
+
+Read only, counts only, same test:
+
+- **The 125 held deals left out:** all 125 become LeftOut; nothing else moves.
+- **The same deals typed as 1 % OI for the whole month:** 113 become Planned and 12 NotImported (their status); none stays held and none clashes. The plan grows from 16,161 to 18,386 events.
+- No answer points at a place with no deal or with two deals.
+- **The deals list:** the file holds all 853 deals; 125 are held.
