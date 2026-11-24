@@ -214,4 +214,13 @@ Counts only, from the opt-in checks `ImportAiRealFileCheckTests` (`iw-live-ai.ps
 - **Expected:** the P3b hand-written recipe: 24 rows, 22 written, 94 contacts, 8 with a column left blank, 2 rejected.
 - **Dry run** (a stand-in Claude, nothing sent): a recipe that maps the main contact's columns, as a person reading only the header would, and has no shape gives 24 contacts of the 94 (22 paired with the expected ones, 15 exactly equal, 72 missing). That is the most a recipe without a shape can give: the team members are stacked in their cells, and Claude's answer can't say so yet.
 - **The held deals:** planned against `caboodle_iw`, 853 deals, 125 held, all 125 with no values read, so a run sends them in 5 batches of 25. The review workbook flags the deals to mark: where the two models disagree, plus 20 where they agree.
-- **Paid run:** not yet (it needs "run the paid check").
+- **Paid run (2026-11-24, $0.2010 in all):**
+  - **Contacts, $0.0618:** all five recipes were the same, from Haiku 5.5 (2), Sonnet 5.5 (2) and the messy path on Sonnet 5.5 (1). Each one placed the table right (header row 2, data from row 3) and mapped the six fields from the main contact's columns, with no shape. That gives 24 contacts of the expected 94: 22 paired, 15 exactly equal, 72 missing. The other 2 rows are ones the hand-written recipe rejects because their stacked lines don't line up.
+    - Per field, of 22 pairs: brand 22 equal; first and last name 19 each; title 18; phone 18; email 15. The differences come from cells with more than one person stacked in them, and from emails not lower-cased.
+    - Every recipe's notes (1 or 2 of 4–5) mention the stacked or team contacts. Claude sees them but can't express them.
+    - No retries and no step-up. Time 3.6–13.3 s on the simple path and 33.8 s on the messy path.
+  - **Held deals, $0.1392:** 125 deals in 5 batches per model.
+    - Haiku 5.5: values for 33, no values for 70, 2 dropped by the checks, **20 left unanswered**. $0.0117, 13–25 s a batch.
+    - Sonnet 5.5: values for 54, no values for 69, 2 dropped, none unanswered. $0.1275, 8–17 s a batch.
+    - The models agree on 76 deals (30 with the same values, 46 both with none), disagree on 27, and one or both didn't answer 22.
+  - **Your marks:** the review workbook flags 69 deals: every disagreement or unanswered one, plus 20 agreements. Right or wrong is counted once you've marked them.
