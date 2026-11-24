@@ -123,14 +123,17 @@ The session row also keeps running totals (`AiCalls`, `AiCostUsd`), so lists don
 
 ## 7. The paid comparison (Q53, Q54)
 
-**What:** 5–10 of your real messy files. For each one, we compare option 2 (Claude converts the file in the sandbox) with option 3 (recipe), on Haiku 5.5 and Sonnet 5.5.
+**Re-scoped as P10 (2026-11-24, IW-D50).** The sandbox ("option 2") was dropped (IW-D41), and the models were chosen on synthetic files (IW-D38, IW-D40, IW-D42). What's left is Claude on the owner's real files, the way the wizard takes them.
+
+**What:**
+- **The contacts file:** a clean table, so the simple path. Haiku 5.5 twice (the wizard's model) and Sonnet 5.5 twice (a reference), step-up included, plus one messy-path call on Sonnet 5.5.
+- **The promotions calendar's 125 held deals:** Haiku 5.5 (the wizard's) and Sonnet 5.5 (a reference).
 
 **What's measured:**
-- whether the row counts match;
-- whether the values are exact;
-- whether the recipe could express the file, and if not, which operation was missing;
-- cost and time per file.
+- **Contacts:** where the table was placed; rows written, warned and rejected; contacts against the 94 the hand-written recipe gives; equal, different, missing and extra values per field.
+- **Deals:** values, no values, dropped and unanswered per model; how often the models agree; then right per model from the owner's marks.
+- **Both:** cost and time per call.
 
-**Cost:** about **$5**. It sends those files to Anthropic (Q38), and runs only after you say **"run the paid check"**.
+**Cost:** about **$0.20**, capped at $0.20 for the contacts file and $0.30 for the deals. It sends the files' rows to Anthropic (Q38), and runs only after you say **"run the paid check"**. A free dry run with a stand-in Claude proves the checks first.
 
-**Output:** the model choice (Q37), the final operation list (Q22) and measured costs to replace the estimates above.
+**Output:** whether the model choices hold on real data, measured real-file costs here, and whether to teach Claude shapes (P10b).

@@ -204,3 +204,14 @@ Read only, counts only, **nothing sent**: each messy file taken as a Contacts im
 ### What a run of deal suggestions would send (P6c, 2026-11-23, IW-D39)
 
 Read only, counts only, **nothing sent**, from the planner test on `caboodle_iw`: all 125 held deals have no values read, so a run would send 125 deals in 5 batches of 25, about 4,600–6,600 characters of data each. On Haiku 5.5 that is about $0.01 a run. The 552 deals waiting for a name answer would join once their names are answered.
+
+### Claude on the real files (P10, 2026-11-24, IW-D50)
+
+Counts only, from the opt-in checks `ImportAiRealFileCheckTests` (`iw-live-ai.ps1 -Check RealContacts | RealDeals`). The review workbooks they write hold cell values and stay in `Sample Files\expected`.
+
+- **Which files:** only the contacts file and the promotions calendar have a v1 target. The other four don't (Product Spec and price list sheets, the KeHE report, the promo performance report).
+- **The contacts file's route:** the detector calls it a clean table (one sheet, the header in row 2), so the wizard sends it the simple path (Haiku 5.5), with the step-up to the messy path only if its answers fail the checks.
+- **Expected:** the P3b hand-written recipe: 24 rows, 22 written, 94 contacts, 8 with a column left blank, 2 rejected.
+- **Dry run** (a stand-in Claude, nothing sent): a recipe that maps the main contact's columns, as a person reading only the header would, and has no shape gives 24 contacts of the 94 (22 paired with the expected ones, 15 exactly equal, 72 missing). That is the most a recipe without a shape can give: the team members are stacked in their cells, and Claude's answer can't say so yet.
+- **The held deals:** planned against `caboodle_iw`, 853 deals, 125 held, all 125 with no values read, so a run sends them in 5 batches of 25. The review workbook flags the deals to mark: where the two models disagree, plus 20 where they agree.
+- **Paid run:** not yet (it needs "run the paid check").

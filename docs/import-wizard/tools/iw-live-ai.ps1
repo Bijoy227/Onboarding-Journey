@@ -1,41 +1,77 @@
-# The paid checks of the Import Wizard's AI steps, on Haiku 5.5 and Sonnet 5.5 with synthetic data only:
+# The paid checks of the Import Wizard's AI steps, on Haiku 5.5 and Sonnet 5.5.
+# Synthetic data only:
 # - -Check Recipes (P6b-10): six synthetic Contacts files and one ask-again per model; stops at $0.75 unless -CapUsd says otherwise.
 # - -Check Deals (P6c): 30 synthetic held deals; stops at $0.25 unless -CapUsd says otherwise.
 # - -Check Messy (P7): six synthetic messy Contacts workbooks, each recipe run over its file; stops at $0.75 unless -CapUsd says otherwise.
-# Every run is billed to the API key Ask Caboodle shares, so it needs -Confirm, given only after the owner said
-# "run the paid check" with the cost stated.
-# The key is read in-process from the worktree's local appsettings (IntelligenceSettings:ClaudeApiKey) and never printed.
-# No database and no sample files are used; only counts are written out, and any line holding a quote or a key is withheld.
+# The owner's real files (P10, IW-D50), from docs/import-wizard/Sample Files (never committed):
+# - -Check RealContacts: the contacts file the way the wizard takes it (the simple path, Haiku 5.5 twice and Sonnet 5.5 twice, step-up
+#   included) and one messy-path call on Sonnet 5.5; each recipe's records compared with the P3b hand-written recipe's. Stops at $0.20.
+# - -Check RealDeals: the promotions calendar planned against caboodle_iw (read only); its held deals with no values read go to
+#   Haiku 5.5 and Sonnet 5.5. Stops at $0.30.
+# - -Check RealMarks: counts the owner's marks in the newest held-deals review workbook. Free, no key.
+#   The review workbooks hold cell values and stay in "Sample Files\expected" (ignored by git). They are never printed here.
+# Every billed run needs -Confirm, given only after the owner said "run the paid check" with the cost stated; real-file runs send
+# the files' rows to Anthropic, which that go-ahead covers. -DryRun runs RealContacts or RealDeals with a stand-in Claude instead:
+# free, no key, nothing sent.
+# The key is read in-process from the worktree's local appsettings (IntelligenceSettings:ClaudeApiKey) and never printed. Only
+# counts, field names and column letters are written out, and any line holding a quote or a key is withheld.
 param(
     [switch]$Confirm,
-    [ValidateSet('Recipes', 'Deals', 'Messy')][string]$Check = 'Recipes',
+    [switch]$DryRun,
+    [ValidateSet('Recipes', 'Deals', 'Messy', 'RealContacts', 'RealDeals', 'RealMarks')][string]$Check = 'Recipes',
     [string]$Worktree = 'D:\Fork\Caboodle BE Repository\caboodle.backend-import-wizard',
+    [string]$Samples = (Join-Path $PSScriptRoot '..\Sample Files'),
+    [string]$Target = 'caboodle_iw',
     [decimal]$CapUsd = 0
 )
 $ErrorActionPreference = 'Stop'
-if (-not $Confirm) { throw 'Refusing: this check is billed. Run it with -Confirm once the owner said "run the paid check".' }
-if ($CapUsd -le 0) { $CapUsd = if ($Check -eq 'Deals') { 0.25 } else { 0.75 } }
+$real = $Check -like 'Real*'
+$free = $Check -eq 'RealMarks' -or $DryRun
+if ($DryRun -and $Check -notin @('RealContacts', 'RealDeals')) { throw 'Refusing: -DryRun is for RealContacts and RealDeals only.' }
+if (-not $free -and -not $Confirm) { throw 'Refusing: this check is billed. Run it with -Confirm once the owner said "run the paid check".' }
+if ($CapUsd -le 0) {
+    $CapUsd = switch ($Check) { 'Deals' { 0.25 } 'RealContacts' { 0.20 } 'RealDeals' { 0.30 } default { 0.75 } }
+}
 $filter = switch ($Check) {
     'Deals' { 'FullyQualifiedName~ImportAiDealLiveCheckTests' }
     'Messy' { 'FullyQualifiedName~ImportAiMessyLiveCheckTests' }
+    'RealContacts' { 'FullyQualifiedName~ImportAiRealFileCheckTests.TheRealContactsFileGetsARecipeFromClaude' }
+    'RealDeals' { 'FullyQualifiedName~ImportAiRealFileCheckTests.TheRealHeldDealsGetSuggestionsFromClaude' }
+    'RealMarks' { 'FullyQualifiedName~ImportAiRealFileCheckTests.TheMarkedHeldDealsReviewIsCounted' }
     default { 'FullyQualifiedName~ImportWizard.ImportAiLiveCheckTests' }
 }
 
 $json = Get-Content -Raw (Join-Path $Worktree 'caboodle\src\Hosts\API\appsettings.Development.json')
-$match = [regex]::Match($json, '"IntelligenceSettings"\s*:\s*\{.*?"ClaudeApiKey"\s*:\s*"([^"]+)"', 'Singleline')
-if (-not $match.Success) { throw 'IntelligenceSettings:ClaudeApiKey not found.' }
-$env:IMPORT_WIZARD_LIVE_AI_KEY = $match.Groups[1].Value
+if (-not $free) {
+    $match = [regex]::Match($json, '"IntelligenceSettings"\s*:\s*\{.*?"ClaudeApiKey"\s*:\s*"([^"]+)"', 'Singleline')
+    if (-not $match.Success) { throw 'IntelligenceSettings:ClaudeApiKey not found.' }
+    $env:IMPORT_WIZARD_LIVE_AI_KEY = $match.Groups[1].Value
+}
+if ($DryRun) { $env:IMPORT_WIZARD_REAL_DRY_RUN = '1' }
 $env:IMPORT_WIZARD_LIVE_AI_CAP = $CapUsd.ToString([Globalization.CultureInfo]::InvariantCulture)
+if ($real) {
+    if (-not (Test-Path -LiteralPath $Samples)) { throw "The sample files folder isn't there: $Samples" }
+    $env:IMPORT_WIZARD_SAMPLES = (Resolve-Path -LiteralPath $Samples).Path
+}
+if ($Check -eq 'RealDeals') {
+    $db = [regex]::Match($json, '"DatabaseSettings"\s*:\s*\{[^}]*?"ConnectionString"\s*:\s*"([^"]+)"', 'Singleline')
+    if (-not $db.Success) { throw 'DatabaseSettings:ConnectionString not found.' }
+    if ($db.Groups[1].Value -notmatch 'Server=(localhost|127\.0\.0\.1)') { throw 'Refusing: the configured host is not local.' }
+    if ($Target -notmatch '^caboodle_iw') { throw 'Refusing: the real-file check plans against the worktree database (caboodle_iw) only.' }
+    $env:IMPORT_WIZARD_CONNECTION_STRING = [regex]::Replace($db.Groups[1].Value, 'Database=[^;]+', "Database=$Target")
+}
 
-Write-Host "Paid check of the AI $($Check.ToLowerInvariant()) step, stopping at `$$CapUsd"
+$mode = if ($Check -eq 'RealMarks') { 'Free count of the marks' } elseif ($DryRun) { "Free dry run of $Check (stand-in Claude)" } else { "Paid check of $Check, stopping at `$$CapUsd" }
+Write-Host $mode
 Push-Location $Worktree
 try {
     dotnet test 'caboodle/tests/API.Test/API.Test.csproj' -nologo --filter $filter --logger 'console;verbosity=detailed' 2>&1 |
-        Where-Object { $_ -match 'Passed |Failed |Passed!|Failed!|Error Message|Exception|\.cs:line|^\s*live:' -and $_ -notmatch "warning|'|sk-ant" }
+        Where-Object { $_ -match 'Passed |Failed |Passed!|Failed!|Error Message|Exception|\.cs:line|^\s*(live|real):' -and $_ -notmatch "warning|'|sk-ant" }
 }
 finally {
     Pop-Location
-    Remove-Item Env:\IMPORT_WIZARD_LIVE_AI_KEY -ErrorAction SilentlyContinue
-    Remove-Item Env:\IMPORT_WIZARD_LIVE_AI_CAP -ErrorAction SilentlyContinue
+    foreach ($name in 'IMPORT_WIZARD_LIVE_AI_KEY', 'IMPORT_WIZARD_LIVE_AI_CAP', 'IMPORT_WIZARD_REAL_DRY_RUN', 'IMPORT_WIZARD_SAMPLES', 'IMPORT_WIZARD_CONNECTION_STRING') {
+        Remove-Item "Env:\$name" -ErrorAction SilentlyContinue
+    }
     Get-ChildItem -Path (Join-Path $Worktree 'caboodle\tests') -Directory -Filter TestResults -Recurse -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
 }
