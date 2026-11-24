@@ -32,7 +32,7 @@ The backend branch `feature/CS-1292-import-wizard` was cut from `feature/ask-cab
 3. **DevOps: the S3 rule (L7, P11-3).** Send them the request in §4. It is a safety net behind the cleanup job; the pilot can start before it's in place, but production needs it.
 4. **Check the Claude key** reaches Haiku 5.5 and Sonnet 5.5. It's the key Ask Caboodle already uses.
 5. **Check Ask Caboodle's alert list** has the right people. The wizard's budget warnings go to the same list.
-6. **Switch it on:** *Import Wizard → Usage & settings → Settings*: the wizard on, Contacts and Simple promotions on, Claude on, Messy files on, the monthly budget ($25 by default), warnings at 50 / 80 / 100 %. Save.
+6. **Switch it on:** *Import Wizard → Usage & settings → Settings*: the wizard on, the imports to pilot on (Contacts and Simple promotions; Retailers, Distributors, Regions and Categories since P12), Claude on, Messy files on, the monthly budget ($25 by default), warnings at 50 / 80 / 100 %. Save.
 7. **A first import with a known file:** a contacts file a person has imported before. Check the counts on the Preview against what you expect, import, then open the brand's contacts.
 8. **Watch:** *Usage & settings → Usage* (spend, calls, imports with AI) and *Imports* (each import's history and AI calls).
 

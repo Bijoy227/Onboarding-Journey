@@ -10,7 +10,7 @@ An AI-assisted import:
 The approved recipe is saved, so the next file with the same layout needs no AI call.
 
 **Status (2026-11-25):**
-- **Jira: CS-1292.** Contacts and simple promotions, for platform admins only, switched off until an admin turns it on.
+- **Jira: CS-1292.** Contacts, simple promotions, and since P12 retailers, distributors, regions and categories; for platform admins only, switched off until an admin turns it on.
 - **Every package of the [plan](import-wizard-plan.md) is built (P0–P11).** On the owner's real contacts file, Claude's recipes now give all 94 contacts exactly (IW-D53).
 - **Next, the owner's steps:** see the [pilot checklist](import-wizard-pilot-checklist.md). Push, then open the PRs after Ask Caboodle's next `develop` merge. Send DevOps the S3 request and switch the wizard on. Mark the 69 held deals, which decide the deal-suggestion model.
 

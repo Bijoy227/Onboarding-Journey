@@ -4,7 +4,7 @@
 
 The Import Wizard takes a messy CSV or Excel file and imports it into Caboodle through a **recipe**. The recipe says where the table is and how each import field is made from the file. Claude suggests the recipe and you check it. Nothing is imported until you've seen the preview and pressed **Import**.
 
-It imports **Contacts** and **Simple promotions** for now.
+It imports **Contacts**, **Simple promotions**, **Retailers**, **Distributors**, **Regions** and **Categories**.
 
 ---
 
@@ -13,7 +13,7 @@ It imports **Contacts** and **Simple promotions** for now.
 *Import Wizard → Usage & settings → Settings*
 
 - **Import wizard:** on or off for everyone. Off stops every import, including those already in progress, until it's back on.
-- **Contacts, Simple promotions:** each import can be switched on or off.
+- **Each import** (Contacts, Simple promotions, Retailers, Distributors, Regions, Categories) can be switched on or off. All start off.
 - **Claude:** AI suggestions. Off means the wizard matches columns by name only.
 - **Messy files:** lets Claude read the whole sheet of a file that isn't a clean table (it costs more).
 - **Monthly budget** and **Warn at:** emails go to Ask Caboodle's alert list when this month's AI spend passes each percentage. At 100 % the AI stops until next month (UTC) and the wizard matches by name.
@@ -38,6 +38,12 @@ Save asks first when it turns the wizard or an import off.
 - **Questions:** account names, brands or promotion names the wizard couldn't match. Answer each one, or leave it out.
 - **Deals:** deals the wizard couldn't read are *held*. Type their values, leave them out, or **Ask Claude** for suggestions. Every suggestion has to be accepted by you before it's used.
 - **Save N promotions** saves them in the background.
+
+**Retailers, Distributors, Regions and Categories** are matched by name to what Caboodle already has (a category within its brand). A line under the Preview's counts, **In Caboodle**, says how many are new, how many change, and how many stay as they are:
+
+- **New names are added.** Retailers, distributors and regions are shared lists every brand sees, so check new names under *To check*. A name that differs from one Caboodle has only in case, spaces or punctuation ("Kroger Co." next to "Kroger Co") is flagged: importing it adds a second one.
+- **A name Caboodle has** gets the file's Image URL (a region's Address). Rows that would change nothing, or have no value in the file, are left out, so Caboodle keeps its own.
+- **A name twice in the file** is left out when it brings nothing new; when its values differ, the last one wins.
 
 ## Saved recipes
 
