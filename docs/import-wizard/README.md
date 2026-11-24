@@ -9,24 +9,18 @@ An AI-assisted import:
 
 The approved recipe is saved, so the next file with the same layout needs no AI call.
 
-**Status (2026-11-22):**
-- **Jira: CS-1292.**
-- Every question has been answered (decisions IW-D1–IW-D15). The main ones:
-  - the recipe approach;
-  - .NET only;
-  - Master-data Contacts first, for platform admins only;
-  - saved recipes are platform-wide;
-  - Ask Caboodle's API key is shared.
-- **The implementation plan is approved:** [import-wizard-plan.md](import-wizard-plan.md), packages P0–P11.
-  - **P0 is done:** BE worktree, own local database `caboodle_iw`, green baseline.
-  - P1 is next.
-- **Waiting on the owner:** 5–10 real messy files (Q53).
+**Status (2026-11-25):**
+- **Jira: CS-1292.** Contacts and simple promotions, for platform admins only, switched off until an admin turns it on.
+- **Every package of the [plan](import-wizard-plan.md) is built (P0–P11).** On the owner's real contacts file, Claude's recipes now give all 94 contacts exactly (IW-D53).
+- **Next, the owner's steps:** see the [pilot checklist](import-wizard-pilot-checklist.md). Push, then open the PRs after Ask Caboodle's next `develop` merge. Send DevOps the S3 request and switch the wizard on. Mark the 69 held deals, which decide the deal-suggestion model.
 
 ## Files
 
 | File | What it holds |
 |---|---|
 | [import-wizard-plan.md](import-wizard-plan.md) | **The implementation plan:** how to work, facts checked in the BE, architecture, packages P0–P11, milestones, risks, status. Start here in a new session |
+| [import-wizard-pilot-checklist.md](import-wizard-pilot-checklist.md) | **Before the pilot (P11):** how it ships with Ask Caboodle, what the release brings, steps per environment, the DevOps request, open items, when the pilot is proven |
+| [import-wizard-admin-guide.md](import-wizard-admin-guide.md) | **For platform admins:** switching it on, one import from start to finish, saved recipes, what Claude sees and costs, what to do when it says no |
 | [import-wizard-sample-files-review.md](import-wizard-sample-files-review.md) | What the owner's five real files hold, what the wizard can extract, the promotions analysis, and the design changes that came from it (IW-D18–IW-D23). Structure only, no customer data |
 | [import-wizard-questions.md](import-wizard-questions.md) | Every question by category, with the recommendation and the **owner's answer** (2026-11-22) |
 | [import-wizard-followups.md](import-wizard-followups.md) | Items deliberately left for later, and issues found outside this ticket. Tracked here; no Jira tickets are created |
@@ -46,4 +40,4 @@ The approved recipe is saved, so the next file with the same layout needs no AI 
   - Its own local database is `caboodle_iw`.
   - How to run the API from it: plan §0 item 4. Launchers are in [tools/](tools/).
 - **Docs:** this folder, in the main Onboarding-Journey tree with no worktree.
-- **FE:** Claude builds the screens (Q51), in caboodle.admin first, once the BE contracts exist. The recipe review screens are new.
+- **FE:** caboodle.admin, the worktree `D:\Fork\Caboodle FE Admin Repository\caboodle.admin-import-wizard`, branch `feature/CS-1292-import-wizard` from `origin/develop`.
