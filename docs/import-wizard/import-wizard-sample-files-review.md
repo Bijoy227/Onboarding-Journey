@@ -227,3 +227,6 @@ Counts only, from the opt-in checks `ImportAiRealFileCheckTests` (`iw-live-ai.ps
 - **After P10b (Claude writes column groups, IW-D51), paid run 2026-11-24, $0.0741:**
   - **Simple path:** all four recipes wrote the main contact and the stacked team as column groups. Each model's first run gave 90 contacts of 94, its second 94 of 94; 22 rows written, 2 rejected, as the hand-written recipe. Exactly equal: 65 and 70. The rest differ mostly in form: emails not lower-cased (22) and phones not cleaned (2–5).
   - **Messy path:** the one Sonnet call wrote no column groups, so 24 contacts, as before.
+- **After P10b.1 (email and phone steps in the rules, IW-D52), paid run 2026-11-24, $0.0772:**
+  - **4 of 5 recipes match exactly:** 94 contacts of 94, every value equal to the hand-written recipe's. These are Haiku 5.5 once, Sonnet 5.5 twice, and the messy-path Sonnet call, which wrote the groups this time.
+  - **Haiku 5.5's other run:** 90 of 94 (84 exactly equal); the main contact's group wasn't marked stacked.
