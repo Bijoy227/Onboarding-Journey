@@ -224,3 +224,6 @@ Counts only, from the opt-in checks `ImportAiRealFileCheckTests` (`iw-live-ai.ps
     - Sonnet 5.5: values for 54, no values for 69, 2 dropped, none unanswered. $0.1275, 8–17 s a batch.
     - The models agree on 76 deals (30 with the same values, 46 both with none), disagree on 27, and one or both didn't answer 22.
   - **Your marks:** the review workbook flags 69 deals: every disagreement or unanswered one, plus 20 agreements. Right or wrong is counted once you've marked them.
+- **After P10b (Claude writes column groups, IW-D51), paid run 2026-11-24, $0.0741:**
+  - **Simple path:** all four recipes wrote the main contact and the stacked team as column groups. Each model's first run gave 90 contacts of 94, its second 94 of 94; 22 rows written, 2 rejected, as the hand-written recipe. Exactly equal: 65 and 70. The rest differ mostly in form: emails not lower-cased (22) and phones not cleaned (2–5).
+  - **Messy path:** the one Sonnet call wrote no column groups, so 24 contacts, as before.
