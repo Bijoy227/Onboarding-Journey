@@ -230,3 +230,6 @@ Counts only, from the opt-in checks `ImportAiRealFileCheckTests` (`iw-live-ai.ps
 - **After P10b.1 (email and phone steps in the rules, IW-D52), paid run 2026-11-24, $0.0772:**
   - **4 of 5 recipes match exactly:** 94 contacts of 94, every value equal to the hand-written recipe's. These are Haiku 5.5 once, Sonnet 5.5 twice, and the messy-path Sonnet call, which wrote the groups this time.
   - **Haiku 5.5's other run:** 90 of 94 (84 exactly equal); the main contact's group wasn't marked stacked.
+- **After P10b.2 (groups with the same roles stacked alike, IW-D53), paid run 2026-11-25, $0.0765:**
+  - **All 5 recipes match exactly:** 94 contacts of 94, every value equal to the hand-written recipe's: Haiku 5.5 twice, Sonnet 5.5 twice, and the messy-path Sonnet call.
+  - **Every recipe has the hand-written recipe's groups:** two groups, both stacked, with phone and title left blank where their lines don't line up. 22 rows written, 8 warned, 2 rejected, as the hand-written recipe.
