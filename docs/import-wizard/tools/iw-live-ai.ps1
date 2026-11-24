@@ -9,6 +9,8 @@
 # - -Check RealDeals: the promotions calendar planned against caboodle_iw (read only); its held deals with no values read go to
 #   Haiku 5.5 and Sonnet 5.5. Stops at $0.30.
 # - -Check RealMarks: counts the owner's marks in the newest held-deals review workbook. Free, no key.
+# - -Check Lists (P12c): synthetic Retailers, Distributors, Regions and Categories lists on Haiku 5.5 twice each, plus one messy
+#   retailer list on the messy path's Sonnet 5.5. Stops at $0.08; -DryRun runs it with a stand-in Claude.
 #   The review workbooks hold cell values and stay in "Sample Files\expected" (ignored by git). They are never printed here.
 # Every billed run needs -Confirm, given only after the owner said "run the paid check" with the cost stated; real-file runs send
 # the files' rows to Anthropic, which that go-ahead covers. -DryRun runs RealContacts or RealDeals with a stand-in Claude instead:
@@ -18,7 +20,7 @@
 param(
     [switch]$Confirm,
     [switch]$DryRun,
-    [ValidateSet('Recipes', 'Deals', 'Messy', 'RealContacts', 'RealDeals', 'RealMarks')][string]$Check = 'Recipes',
+    [ValidateSet('Recipes', 'Deals', 'Messy', 'RealContacts', 'RealDeals', 'RealMarks', 'Lists')][string]$Check = 'Recipes',
     [string]$Worktree = 'D:\Fork\Caboodle BE Repository\caboodle.backend-import-wizard',
     [string]$Samples = (Join-Path $PSScriptRoot '..\Sample Files'),
     [string]$Target = 'caboodle_iw',
@@ -27,10 +29,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $real = $Check -like 'Real*'
 $free = $Check -eq 'RealMarks' -or $DryRun
-if ($DryRun -and $Check -notin @('RealContacts', 'RealDeals')) { throw 'Refusing: -DryRun is for RealContacts and RealDeals only.' }
+if ($DryRun -and $Check -notin @('RealContacts', 'RealDeals', 'Lists')) { throw 'Refusing: -DryRun is for RealContacts, RealDeals and Lists only.' }
 if (-not $free -and -not $Confirm) { throw 'Refusing: this check is billed. Run it with -Confirm once the owner said "run the paid check".' }
 if ($CapUsd -le 0) {
-    $CapUsd = switch ($Check) { 'Deals' { 0.25 } 'RealContacts' { 0.20 } 'RealDeals' { 0.30 } default { 0.75 } }
+    $CapUsd = switch ($Check) { 'Deals' { 0.25 } 'RealContacts' { 0.20 } 'RealDeals' { 0.30 } 'Lists' { 0.08 } default { 0.75 } }
 }
 $filter = switch ($Check) {
     'Deals' { 'FullyQualifiedName~ImportAiDealLiveCheckTests' }
@@ -38,6 +40,7 @@ $filter = switch ($Check) {
     'RealContacts' { 'FullyQualifiedName~ImportAiRealFileCheckTests.TheRealContactsFileGetsARecipeFromClaude' }
     'RealDeals' { 'FullyQualifiedName~ImportAiRealFileCheckTests.TheRealHeldDealsGetSuggestionsFromClaude' }
     'RealMarks' { 'FullyQualifiedName~ImportAiRealFileCheckTests.TheMarkedHeldDealsReviewIsCounted' }
+    'Lists' { 'FullyQualifiedName~ImportAiListsLiveCheckTests' }
     default { 'FullyQualifiedName~ImportWizard.ImportAiLiveCheckTests' }
 }
 
