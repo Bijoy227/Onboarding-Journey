@@ -9,6 +9,8 @@
 # rolled-back transaction, files in memory only.
 # -Project Infrastructure.Test -Filter ImportWizardAdminEndToEndTests runs the admin settings, usage and sessions (P8b) on synthetic rows
 # in March 2026, in a rolled-back transaction; names are checked, never printed.
+# -Project Infrastructure.Test -Filter ImportWizardEndToEndTests.AMisspeltBrandIsAskedAnsweredAndImported runs the matching step (P13a):
+# a misspelt brand asked, answered and imported, removed afterwards; and the retailer lookup with DataHub aliases (counts only).
 # Lines holding a quote are withheld: messages can name brands or accounts.
 param(
     [string]$Worktree = 'D:\Fork\Caboodle BE Repository\caboodle.backend-import-wizard',
@@ -30,7 +32,7 @@ Write-Host "Database tests in $Project against $Target, filter: $Filter"
 Push-Location $Worktree
 try {
     dotnet test "caboodle/tests/$Project/$Project.csproj" -nologo --filter $Filter --logger 'console;verbosity=detailed' 2>&1 |
-        Where-Object { $_ -match 'Passed |Failed |Passed!|Failed!|Error Message|Exception|\.cs:line|^\s*(preview|finished|rows \d+|candidate|database|again|analysis|saved recipe|second upload|prompt|suggestions|cleanup|admin):|^\s*(deals|sheet brands|titles|plan|save checks|signatures|held \d+|read \d+ of)\b' -and $_ -notmatch "warning|'" }
+        Where-Object { $_ -match 'Passed |Failed |Passed!|Failed!|Error Message|Exception|\.cs:line|^\s*(preview|finished|rows \d+|candidate|database|again|analysis|saved recipe|second upload|prompt|suggestions|cleanup|admin|retailers|asked|answered):|^\s*(deals|sheet brands|titles|plan|save checks|signatures|held \d+|read \d+ of)\b' -and $_ -notmatch "warning|'" }
 }
 finally {
     Pop-Location
