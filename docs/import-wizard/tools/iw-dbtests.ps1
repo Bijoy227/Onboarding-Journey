@@ -11,9 +11,10 @@
 # in March 2026, in a rolled-back transaction; names are checked, never printed.
 # -Project Infrastructure.Test -Filter ImportWizardEndToEndTests.AMisspeltBrandIsAskedAnsweredAndImported runs the matching step (P13a):
 # a misspelt brand asked, answered and imported, removed afterwards; and the retailer lookup with DataHub aliases (counts only).
-# -Project Infrastructure.Test -Filter ImportWizardMasterDataEndToEndTests runs the P12, P13b, P13c and P14a lists through the real importers (counts only).
+# -Project Infrastructure.Test -Filter ImportWizardMasterDataEndToEndTests runs the P12, P13b, P13c, P14a and P15a lists through the real importers (counts only).
 # With IMPORT_WIZARD_SAMPLES set too, -Filter ImportWizardSampleFilesTests.ThePriceListSamplesGoThroughTheMatchingStep runs the owner's two
-# price list sheets through the price list target against caboodle_iw's records (P14a; read only, counts only).
+# price list sheets through the price list target against caboodle_iw's records (P14a; read only, counts only); and
+# -Filter ImportWizardSampleFilesTests.TheProductSheetsGoThroughTheProductSpecsTarget the five product sheets (P15a; likewise).
 # Lines holding a quote are withheld: messages can name brands or accounts.
 param(
     [string]$Worktree = 'D:\Fork\Caboodle BE Repository\caboodle.backend-import-wizard',
@@ -35,7 +36,7 @@ Write-Host "Database tests in $Project against $Target, filter: $Filter"
 Push-Location $Worktree
 try {
     dotnet test "caboodle/tests/$Project/$Project.csproj" -nologo --filter $Filter --logger 'console;verbosity=detailed' 2>&1 |
-        Where-Object { $_ -match 'Passed |Failed |Passed!|Failed!|Error Message|Exception|\.cs:line|^\s*(preview|finished|rows \d+|candidate|database|again|analysis|saved recipe|second upload|prompt|suggestions|cleanup|admin|retailers|asked|answered|after the imports|after the import|banners|banner skus|delivery methods|distributor dcs|retailer regions|distributors|regions|categories|price list|price reasons|price names|price existing):|^\s*(deals|sheet brands|titles|plan|save checks|signatures|held \d+|read \d+ of)\b' -and $_ -notmatch "warning|'" }
+        Where-Object { $_ -match 'Passed |Failed |Passed!|Failed!|Error Message|Exception|\.cs:line|^\s*(preview|finished|rows \d+|candidate|database|again|analysis|saved recipe|second upload|prompt|suggestions|cleanup|admin|retailers|asked|answered|after the imports|after the import|banners|banner skus|delivery methods|distributor dcs|retailer regions|distributors|regions|categories|price list|price reasons|price names|price existing|product specs|product sheet|product reasons|product names|product existing):|^\s*(deals|sheet brands|titles|plan|save checks|signatures|held \d+|read \d+ of)\b' -and $_ -notmatch "warning|'" }
 }
 finally {
     Pop-Location
