@@ -61,6 +61,8 @@ On the contacts file, both models wrote the same recipe. For the deals, quality 
 - **Real contacts file, simple path:** 7,905 tokens in. Haiku 5.5 $0.0018–0.0021 a call, Sonnet 5.5 $0.023. Both give 90–94 of 94 contacts.
 - **The longer rules:** about 700 more input tokens on every recipe call, for example 4,068 against 3,300 on a synthetic file. That is about $0.0001 more a call on Haiku 5.5.
 
+**Master-data lists (P12c and P13e paid checks, 2026-11-25, IW-D55, IW-D56):** synthetic lists of 3–5 rows, about 3,300–4,000 input tokens a recipe. Haiku 5.5: $0.0004–0.0010 a recipe, 22 of 22 recipes exactly right across both checks. Messy path, Sonnet 5.5: about $0.011 a list. $0.0155 and $0.0185 in all.
+
 **Sandbox time.** Code execution is billed at $0.05 per hour after 1,550 free hours a month per Anthropic organization. A session uses a few minutes, so this is effectively $0. The free hours are shared with anything else in the organization that uses code execution.
 
 **Example month:** 500 new-layout files, half clean and half messy.
