@@ -15,6 +15,8 @@
 # With IMPORT_WIZARD_SAMPLES set too, -Filter ImportWizardSampleFilesTests.ThePriceListSamplesGoThroughTheMatchingStep runs the owner's two
 # price list sheets through the price list target against caboodle_iw's records (P14a; read only, counts only); and
 # -Filter ImportWizardSampleFilesTests.TheProductSheetsGoThroughTheProductSpecsTarget the five product sheets (P15a; likewise).
+# -Project API.Test -Filter ImportWizardSpinsEndToEndTests runs both SPINS imports (P16g) through the real importers on tagged rows in an
+# unused period, removed afterwards (counts only).
 # Lines holding a quote are withheld: messages can name brands or accounts.
 param(
     [string]$Worktree = 'D:\Fork\Caboodle BE Repository\caboodle.backend-import-wizard',
@@ -36,7 +38,7 @@ Write-Host "Database tests in $Project against $Target, filter: $Filter"
 Push-Location $Worktree
 try {
     dotnet test "caboodle/tests/$Project/$Project.csproj" -nologo --filter $Filter --logger 'console;verbosity=detailed' 2>&1 |
-        Where-Object { $_ -match 'Passed |Failed |Passed!|Failed!|Error Message|Exception|\.cs:line|^\s*(preview|finished|rows \d+|candidate|database|again|analysis|saved recipe|second upload|prompt|suggestions|cleanup|admin|retailers|asked|answered|after the imports|after the import|banners|banner skus|delivery methods|distributor dcs|retailer regions|distributors|regions|categories|price list|price reasons|price names|price existing|product specs|product sheet|product reasons|product names|product existing):|^\s*(deals|sheet brands|titles|plan|save checks|signatures|held \d+|read \d+ of)\b' -and $_ -notmatch "warning|'" }
+        Where-Object { $_ -match 'Passed |Failed |Passed!|Failed!|Error Message|Exception|\.cs:line|^\s*(preview|finished|rows \d+|candidate|database|again|analysis|saved recipe|second upload|prompt|suggestions|cleanup|admin|retailers|asked|answered|after the imports|after the import|banners|banner skus|delivery methods|distributor dcs|retailer regions|distributors|regions|categories|price list|price reasons|price names|price existing|product specs|product sheet|product reasons|product names|product existing|monthly actuals|item ranking|stores insight):|^\s*(deals|sheet brands|titles|plan|save checks|signatures|held \d+|read \d+ of)\b' -and $_ -notmatch "warning|'" }
 }
 finally {
     Pop-Location
