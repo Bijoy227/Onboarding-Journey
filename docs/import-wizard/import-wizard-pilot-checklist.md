@@ -61,4 +61,4 @@ All three:
 - **no wrong record** found afterwards (a wrong brand, a wrong person, a value in the wrong field);
 - **AI spend within the monthly budget.**
 
-Then the brand rollout (follow-up L6: brand users importing their own data, a per-organization AI switch, the AI notice on upload, the per-organization daily cap) follows; its plan (P16) is being drafted.
+Then the brand rollout (follow-up L6: brand users importing their own data, a per-organization AI switch, the AI notice on upload, the per-organization daily cap) follows. Its plan is P16 in the [plan](import-wizard-plan.md) (proposed 2026-11-26): every import on the brand pages; the broker pages are P17.
