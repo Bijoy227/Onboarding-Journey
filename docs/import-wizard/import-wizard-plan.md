@@ -510,7 +510,7 @@ Approved 2026-11-23 as two commits (IW-D43).
 | **P16f** BE | M | **COMMITTED c13230c13.** **Monthly report actuals**, into the sandbox as today. The preview says how many rows it replaces |
 | **P16g** BE | M | **COMMITTED 3e5061a15.** **SPINS stores insight and SPINS item ranking.** Rows already there are left out (P16-7) |
 | **P16h** BE | M | **P16h1 COMMITTED 666d2e1bd: Category reviews; P16h2 COMMITTED afc2bb157: Promo rules, closed to brands until F2. P16h done.** **Category reviews and Promo rules** (P16-6) |
-| **P16i** BE | L | **KeHE and UNFI sales** (P16-5). The preview names the months it replaces and how many rows each holds now |
+| **P16i** BE | L | **Left for now (IW-D60, 2026-11-29).** **KeHE and UNFI sales** (P16-5). The preview names the months it replaces and how many rows each holds now |
 | **P16j** admin | S | Settings: "Brands can import" and the per-import switches, and each organization's AI (on or off, imports a day; P16c's endpoints). Imports and Usage: an organization column and filter |
 | **P16k** web | L | **The wizard on the brand pages** in a caboodle.web worktree (P16-13): upload with the one-line AI notice, the import page, recipe review, names, preview, results and saved recipes. A menu item, and "Use the Import Wizard" beside each existing upload |
 | **P16l** web | M | **The promotions screens** (questions, deals, calendar) |
