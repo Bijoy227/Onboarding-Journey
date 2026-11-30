@@ -1,6 +1,6 @@
 # Caboodle guide — batch 3 of 3, for review
 
-Draft of 21 November 2026, for review with Constance. Generated from the guide file in the code, so what you approve is exactly what Ask Caboodle reads.
+Draft of 30 November 2026, for review with Constance. Generated from the guide file in the code, so what you approve is exactly what Ask Caboodle reads.
 
 Ask Caboodle answers questions about how Caboodle works (what a term means, how things connect, the rules the app follows) only from these entries. We wrote each one from Caboodle's code, not from memory. Until you approve an entry, only Caboodle's own team sees answers that use it, marked "not yet reviewed".
 
@@ -91,6 +91,8 @@ For: everyone. Also called: broker market activities, field observation, market 
 - Brokers can pick only banners linked to the brand through its distributors now or from a future date.
 - An observation updates the product's authorization at that banner, but only upward (Pending, then Commit, then Approved, then Active). It never changes an Active or Discontinued authorization, and Not Active, Declined or Discontinued apply only over Not Active, Declined or no authorization.
 - Deleting an observation doesn't undo the change to the authorization.
+- Number of stores: 1 when the observation names a store, none at a catch-all banner such as independent stores, otherwise the banner's door count. Never add door counts up over observations: a banner observed many times would count many times.
+- Broker Market Activities counts presentations: one brokerage, product, banner, region, day and status is one presentation however many stores it was saved for. A presentation is won when its status is Active, Approved or Commit.
 
 **Example.** A broker records a product as Active at a banner on 3 May, and the product's authorization there becomes Active from that date.
 
@@ -154,6 +156,8 @@ For: everyone. Also called: pipeline, banner activity, activities, pipeline proj
 - A project is filed under one brand, or kept in a brokerage member's own Personal workspace; a project can have sub-projects, one level deep.
 - People see their own company's projects, the projects shared with them as viewers or editors, and the tasks assigned to them; a brand's people don't see a brokerage's projects on their brand unless one is shared with them.
 - Projects are shared by invitation or by an invite link that expires; a task can be assigned only to someone who may work on that project.
+- A viewer can only look; an editor can add, change and delete tasks and delete a sub-project they created; only the project's owner (its company, or the person whose Personal workspace holds it) deletes the project and manages its sharing. The person a task is assigned to can view and edit that task even as a viewer or without the project. Nobody gets more than their own Pipeline access allows.
+- A project can be deleted only when its tasks and sub-projects are gone, and deleting it ends its shares and invite links; deleting a task deletes its attached files with it.
 - Task statuses are one list for every company (To Do, In Progress, Blocked and Done to start with); each status counts as not started, in progress or done, and a done task records when it was done.
 - An open task is overdue when its due date has passed and due soon when it is due within the next 7 days; a task without a due date is never overdue.
 - The old Pipeline's boards became projects, its cards tasks or project notes, and its activities those notes, when the move ran; moved tasks have no due date, no assignee and medium priority.
@@ -375,7 +379,9 @@ For: Caboodle's platform admins only. Also called: retailer alias, store alias, 
 
 - Only approved aliases are used; platform admins approve, reject or retire them, and aliases made while resolving lines are approved at once.
 - A UPC mapping made by hand is tried before a direct UPC match.
-- When a distributor sends many stores of a retailer with one address, a platform admin can map every store name and number at that address to one store; from then on, lines at that address for that retailer are matched to that store before any customer number is tried.
+- When a distributor sends many stores of a retailer with one address, a platform admin can map every store name and number at that address to one store (an existing one, or a new one the same save creates); from then on, lines at that address for that retailer are matched to that store before any customer number is tried.
+- The admin can instead give each store number at that address a store of its own: the save creates the missing stores, moves each number's lines to its store (lines an admin put on another store by hand stay) and removes the address's rule.
+- Each of these saves is one change that a single undo takes back, new stores included.
 
 **Example.** The spellings "SPROUTS FARMERS MKT" and "Sprouts
 
@@ -393,13 +399,16 @@ For: Caboodle's platform admins only. Also called: store list issues, store merg
 
 **Rules**
 
-- The issue types are pseudo-labelled store, out-of-date retailer name, chain in CRM twice, missing banner, stores at one address, store key conflict, incomplete address, suspect location, broken characters, unlinked sales rows, and a banner that isn't one of the store's retailer's banners.
-- An issue is open, ignored or resolved.
+- The issue types are pseudo-labelled store, out-of-date retailer name, chain in CRM twice, missing banner, stores at one address, store key conflict, incomplete address, suspect location, broken characters, unlinked sales rows, a banner that isn't one of the store's retailer's banners, chain mismatch (sales rows naming another chain than their store's), and a raw chain name approved for two chains.
+- An issue is open, ignored or resolved. The scan resolves an issue it no longer finds and reopens one that comes back; the two chain issues are resolved by an admin's decision instead.
 - When an admin decides a store's retailer is right, the store's sales rows take that retailer from then on, whatever retailer the distributor's file or a later sync gives them.
+- For a chain mismatch the admin decides that the two chains belong together (they keep matching the same stores), that the rows' chain is wrong (the stores' rows take the store's chain from then on), or that the store is wrong (the two chains are never matched to one store again). Until then matching works as before, and a decision stands while the scan still finds the pair.
+- For a raw chain name approved for two chains, the admin picks the right chain: the name's approvals for the other chains are rejected and its sales rows naming them take the picked chain.
+- A clean-up step repairs sales rows' chain and banner after merges: it undoes a merge of a label's store (such as UNFI Independents) with another chain's store, gives rows a merge moved to another chain the chain their raw chain name says, gives a row with the other distributor's independents label its own, and keeps a row's banner only when it fits the row's chain. It can be undone, except for the undone merges.
 
 **Example.** Two store list entries at one address show as an issue until an admin merges them or marks it ignored.
 
-**Related:** 12. Store, 63. Unmapped records
+**Related:** 12. Store, 63. Unmapped records, 64. Retailer aliases and UPC mappings
 
 | Keep / Change / Drop | Your correction | How your clients say it |
 |---|---|---|

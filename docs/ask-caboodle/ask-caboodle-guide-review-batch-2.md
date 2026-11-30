@@ -1,6 +1,6 @@
 # Caboodle guide — batch 2 of 3, for review
 
-Draft of 21 November 2026, for review with Constance. Generated from the guide file in the code, so what you approve is exactly what Ask Caboodle reads.
+Draft of 30 November 2026, for review with Constance. Generated from the guide file in the code, so what you approve is exactly what Ask Caboodle reads.
 
 Ask Caboodle answers questions about how Caboodle works (what a term means, how things connect, the rules the app follows) only from these entries. We wrote each one from Caboodle's code, not from memory. Until you approve an entry, only Caboodle's own team sees answers that use it, marked "not yet reviewed".
 
@@ -230,6 +230,7 @@ For: everyone. Also called: plan vs actual, monthly report, variance, actuals, a
 **Rules**
 
 - Planned rows come from approved standard promotions' counted events; promo cases and revenue are spread over the calendar months by days. The sandbox's version of the report uses each family's reporting version.
+- Planned promo revenue is gross: promo cases at the list case price, before case allowances, as in a promotion's gross revenue. Until November 2026 the report saved it after case allowances, and a report last refreshed before that change still shows the lower figure until someone refreshes it.
 - Actual rows come from distributor sales (cases shipped and sales dollars by month), matched to Caboodle's banners by banner name and shown under the distributor the brand links to that banner on the sales date; sales on days when the banner has no link are left out. Actuals can also be imported from a file.
 - A refresh updates or adds rows and records when it ran; it never clears old actual rows.
 - Variance = (actual cases − planned cases) ÷ planned cases, left blank when the plan is 0.
@@ -301,6 +302,7 @@ For: everyone. Also called: kehe, unfi, kehe vs unfi, distributor files.
 - KeHE gives each department of a store its own customer number; UNFI identifies stores by its own number.
 - KeHE files also hold prior-year quantity and cost, kept only with the raw file, not in distributor sales.
 - A KeHE line whose retailer area is "Single Store" belongs to the retailer KeHE Independents, and a line marked "Confidential" to the Confidential retailer.
+- Each distributor's independent stores have their own retailer: a KeHE line whose retailer name points at UNFI Independents goes to KeHE Independents, and a UNFI line pointing at KeHE Independents goes to UNFI Independents.
 - Changing a product's case pack recalculates all its KeHE cases.
 
 **Example.** The same store can appear under two KeHE customer numbers, one per department.
@@ -324,6 +326,7 @@ For: everyone. Also called: store count, pod, points of distribution, distributi
 - POD for one product is the stores that received it; for several products, add each product's stores.
 - Caboodle's distributor sales report shows 0 POD for a retailer, store or city whose cases add up to 0.
 - Store counts come from shipments; a banner's door count is how many stores the banner has.
+- The Retail APL report's POD by region is a different figure: authorized products at a banner times the banner's door count, not stores that received shipments.
 
 **Example.** Two products each shipped to 40 stores give 80 points of distribution, even if the 40 stores are the same.
 

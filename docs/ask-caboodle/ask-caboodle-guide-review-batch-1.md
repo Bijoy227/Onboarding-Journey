@@ -1,6 +1,6 @@
 # Caboodle guide — batch 1 of 3, for review
 
-Draft of 21 November 2026, for review with Constance. Generated from the guide file in the code, so what you approve is exactly what Ask Caboodle reads.
+Draft of 30 November 2026, for review with Constance. Generated from the guide file in the code, so what you approve is exactly what Ask Caboodle reads.
 
 Ask Caboodle answers questions about how Caboodle works (what a term means, how things connect, the rules the app follows) only from these entries. We wrote each one from Caboodle's code, not from memory. Until you approve an entry, only Caboodle's own team sees answers that use it, marked "not yet reviewed".
 
@@ -29,6 +29,7 @@ For: everyone. Also called: company, organization type.
 - A new organization starts with no modules switched on; Caboodle's platform admins switch them on.
 - A person can belong to several organizations and works in one at a time.
 - When Caboodle suspends an organization, its members lose access to it, and a suspended brand also disappears for the brokerages connected to it.
+- While an organization is suspended nobody can join it, nobody can open it in the app, not even Caboodle's team, and its members, invitations, join requests, email domains, roles and brand access can't be changed until Caboodle restores it. Caboodle's platform admins can still look at its members, invitations, join requests and domains.
 
 **Example.** An ice cream brand is one organization; the brokerage that represents it at retailers is another.
 
@@ -90,7 +91,7 @@ For: everyone. Also called: connected brand, connected brokerage, brokerage conn
 - Only Caboodle's platform admins create, confirm, suspend or end a connection, and it is active as soon as it is created; neither the brand nor the brokerage requests or accepts it.
 - A brand can have several brokerages; a brand and a brokerage have at most one open connection.
 - On a connected brand, the brokerage gets every module the brand has switched on, plus its own brokerage modules. The brand doesn't choose which.
-- Brokerage admins work on every connected brand; a broker works only on the connected brands their admins give them.
+- Brokerage admins, and members whose role covers every connected brand, work on every connected brand; anyone else, such as a Broker, works only on the connected brands their admins give them.
 - Some connections were carried over from Caboodle's earlier version because one of the brokerage's brokers worked on the brand there. Until a platform admin confirms one, only the people who already had the brand work on it: the brokerage's admins don't get it, and neither the brokerage nor the brand sees it among their connections.
 - A suspended connection gives no access but keeps each person's brand access. An ended connection removes the brokerage people's access to that brand and can't be reopened: a new connection is needed.
 - Brand members see the brand's brokerages and the brokerage people working on the brand, view only.
@@ -107,20 +108,22 @@ For: everyone. Also called: connected brand, connected brokerage, brokerage conn
 
 For: everyone. Also called: member, members, role, roles, brand admin, brand member, brokerage admin, broker role, organization admin, permissions.
 
-**What it means.** People use Caboodle as members of an organization. Each member has a role, and the role decides what they can manage in the organization; what they can see and do in each module comes from the modules and their brand access.
+**What it means.** People use Caboodle as members of an organization. Each member has a role: it decides what they can manage in the organization and what they can do in its modules, and an admin can change a member's access on a single brand (brand access).
 
 **Rules**
 
-- A brand has two built-in roles, Organization Admin and Brand Member; a brokerage has Organization Admin and Broker.
-- Admins can manage everything in their organization: its details, members, invitations, join requests, email domains, brand access and private files. Brand Members can see the organization, its members and its connections; Brokers can see the organization and its members.
-- Only Caboodle's platform admins create roles beyond the built-in ones; a role made for brands can be used by every brand.
-- A member who can change roles assigns them; nobody can change their own role, suspend or remove themselves, and an organization always keeps at least one active member who can change roles.
+- A brand has two built-in roles, Organization Admin and Brand Member; a brokerage has Organization Admin and Broker. Nobody can change or delete a built-in role.
+- Admins can manage everything in their organization: its details, members, invitations, join requests, email domains, roles, brand access and private files. Brand Members can see the organization, its members and its connections; Brokers can see the organization and its members.
+- An organization's admins can make roles of their own, which belong to that organization only. A role has a name, an optional description, what it may manage (anything an admin can, except roles) and what it can do in modules: everything, or chosen actions on every module, with exceptions for single modules. A brokerage role sets this separately for the brokerage's own records and for connected brands, and says whether it covers every connected brand or only the brands given to each person. Admins can pick only modules switched on for their organization (in a brokerage, also its connected brands' modules).
+- Caboodle's platform admin can also make a role for one chosen organization, or a role that every brand or every brokerage can use; only Caboodle changes those shared roles.
+- A change to a role applies to everyone who holds it. A role can be deleted only while nobody uses it: no member, suspended or not, no pending invitation and no email domain that adds people with it.
+- A member who can change roles assigns them, but only an Organization Admin, or Caboodle, can give the Organization Admin role. Nobody can change their own role, suspend or remove themselves, and an organization's own members can't take away its last active member who can change roles (Caboodle's team can).
 - A suspended member keeps their place but has no access until reactivated; a removed member loses this organization only, not their account or their other organizations.
 - A person whose Caboodle account is switched off has no access in any organization, even while their membership is active.
 
 **Example.** In a brokerage, the Organization Admin invites a new Broker and gives them two of the brokerage's connected brands.
 
-**Related:** 1. Organization, 6. Joining an organization, 7. Brand access, 9. Caboodle platform admin
+**Related:** 1. Organization, 6. Joining an organization, 7. Brand access, 8. Module, 9. Caboodle platform admin
 
 | Keep / Change / Drop | Your correction | How your clients say it |
 |---|---|---|
@@ -128,19 +131,19 @@ For: everyone. Also called: member, members, role, roles, brand admin, brand mem
 
 ### 6. Joining an organization
 
-For: everyone. Also called: invitation, invite, access request, request to join, email domain, join.
+For: everyone. Also called: invitation, invite, access request, request to join, email domain, join, trusted domain, join without approval, decline invitation.
 
-**What it means.** A person joins an organization by invitation, by asking to join and being approved, or by asking Caboodle for an organization of their own; Caboodle's platform admins can also add people.
+**What it means.** A person joins an organization by invitation, by asking to join and being approved, by joining directly from a trusted email domain, or by asking Caboodle for an organization of their own; Caboodle's platform admins can also add people.
 
 **Rules**
 
-- An invitation works for 7 days, and only for an account with the invited email address. Someone who signed up without the invitation link can still find it once signed in and accept it.
+- An invitation works for 7 days, and only for an account with the invited email address. Someone who already has a Caboodle account is asked to sign in rather than sign up; once signed in, anyone can find the pending invitations sent to their email and accept or decline each one. A declined invitation can't be accepted later, and nobody is emailed about it.
 - Who may ask to join depends on the organization's joining rule: anyone, only people whose email domain is one of the organization's domains, or nobody (invitation only). Every active member who can approve requests gets an email about a new request, and approves or rejects it and picks the role. The person who asked gets an email with the decision; after a rejection they can ask again.
 - Under the email-domain rule, invitations follow it too: an invitation can be sent, resent and accepted only for an email at one of the organization's domains.
-- An email domain lets people with that domain find the organization and ask to join; it never adds anyone by itself. Each domain belongs to one organization, public email domains can't be added, and removing a domain never removes members.
+- An email domain lets people with that domain find the organization. An admin can make a domain trusted, with a role chosen for it (never Organization Admin): a person with a confirmed email on that domain then joins directly with that role, without approval, unless the organization is invitation only, they have a pending invitation there (they accept it instead) or they were removed from it before (they ask instead). On other domains people ask to join. Each domain belongs to one organization, public email domains can't be added, and removing a domain never removes members.
 - Anyone signed in can ask for a new brand or brokerage organization of their own, one request at a time; nothing is created until a Caboodle platform admin approves it. On approval the organization is created with the person as its admin, no modules switched on, and the joining rule the platform admin picks (invitation only unless they choose another); a rejection comes with a reason. Either way the person gets an email.
 - A request takes the person's work email domain for the new organization (not a public email provider); the request is refused when another organization, or another waiting request, already holds that domain.
-- A platform admin can add an existing account to a brand or brokerage directly, with no invitation email; the account must be active with its email confirmed. A brand's first member becomes its admin and later ones Brand Members; a brokerage member's role is chosen.
+- A platform admin can add an existing account to a brand or brokerage directly, with no invitation email; the account must be active with its email confirmed. A brand's first member becomes its admin and later ones Brand Members unless the platform admin picks another role; a brokerage member's role is always chosen.
 
 **Example.** A new team member gets an invitation, signs up with the invited email address within 7 days, and joins the brand.
 
@@ -152,14 +155,16 @@ For: everyone. Also called: invitation, invite, access request, request to join,
 
 ### 7. Brand access
 
-For: everyone (mainly organization admins). Also called: full access, custom access, member access.
+For: everyone (mainly organization admins). Also called: full access, custom access, member access, follow the role, access override.
 
-**What it means.** Brand access decides which brands a member can work on and, when it is limited, which modules and actions they can use on each.
+**What it means.** Brand access decides which brands a member can work on and what they can do on each: by default what their role gives, or what an admin sets for that member on that brand.
 
 **Rules**
 
-- In a brand, every member gets the brand in full when they join; an admin can narrow a Brand Member to chosen modules and actions.
-- In a brokerage, admins work on every connected brand. A Broker works only on the connected brands given to them, each in full (every module the brand has switched on) or custom (chosen modules with chosen actions: view, create, update, delete, import, export).
+- On each brand a member's access follows their role (the default), or an admin sets it to full (every module the brand has switched on, with every action, whatever the role says) or custom (chosen modules with chosen actions: view, create, update, delete, import, export).
+- In a brand, every member gets the brand when they join, following their role.
+- In a brokerage, admins work on every connected brand, and so does anyone whose role covers every connected brand; others, such as Brokers, work only on the connected brands given to them. A brokerage member's access to the brokerage's own records, apart from any brand, follows their role in the same way unless an admin changes it.
+- When a brokerage role stops covering every connected brand, the people holding it keep the brands they had, now given to them one by one. When an admin changes a member's role, they can also put all that member's brands back to following the new role.
 - Admin roles can't be limited.
 - A brand reached through a connection carried over from Caboodle's earlier version, and not yet confirmed, stays with the people who had it there: the brokerage's admins don't see it in anyone's brands and can't give it, and changing a person's brands leaves it in place. Once a platform admin confirms the connection, it works like any other.
 - A brand a member has no access to is invisible to them, and its records answer as not found.
@@ -182,12 +187,12 @@ For: everyone. Also called: modules, feature, module settings, settings, switche
 
 - Brands and brokerages have separate lists of modules; a brokerage on a connected brand also uses the brand's switched-on modules.
 - Some modules need others: a module can't be switched on while one it depends on is off (market overview needs products, regions, retailers and distributors); switching on approved promotions also switches on the sandbox; and a module can't be switched off while a switched-on module depends on it.
-- What a person may do in a module is one or more actions: view, create, update, delete, import and export.
-- Module settings are limits per organization, such as how many versions a sandbox promotion may have, the largest data upload or the daily Ask Caboodle questions. Only Caboodle's platform admins change them; an organization's admins can view most of them.
+- What a person may do in a module is one or more actions: view, create, update, delete, import and export. Their role decides which, and an admin can change it for one brand (brand access); a module the organization hasn't switched on gives nothing, whatever the role says.
+- Module settings are limits per organization, such as how many versions a sandbox promotion may have, the largest data upload or the daily Ask Caboodle questions. Only Caboodle's platform admins change them. Every member can see the settings of the modules they can use, for their own organization or a connected brand they work on, with how much of a countable limit is used and how much is left; the limit on promotions per person isn't shown there, though it still applies.
 
 **Example.** A brand without the SPINS module doesn't see SPINS reports or upload SPINS files.
 
-**Related:** 1. Organization, 7. Brand access, 9. Caboodle platform admin
+**Related:** 1. Organization, 7. Brand access, 5. Members and roles, 9. Caboodle platform admin
 
 | Keep / Change / Drop | Your correction | How your clients say it |
 |---|---|---|
@@ -195,21 +200,22 @@ For: everyone. Also called: modules, feature, module settings, settings, switche
 
 ### 9. Caboodle platform admin
 
-For: everyone. Also called: platform admin, caboodle admin, support access, caboodle team, platform staff, caboodle staff.
+For: everyone. Also called: platform admin, caboodle admin, support access, caboodle support, caboodle team, platform staff, caboodle staff.
 
-**What it means.** Caboodle's platform admins are Caboodle's own team: the platform admin and the Caboodle staff given admin rights. They set up organizations and connections, switch modules on, set module settings and keep the shared reference data, and they can open any organization to help.
+**What it means.** Caboodle's platform admins are Caboodle's own team: the platform admin and the Caboodle staff given admin rights. They set up organizations and connections, switch modules on, set module settings and keep the shared reference data, and they can open any active organization to help.
 
 **Rules**
 
-- Only platform admins create, suspend or restore organizations and approve or reject requests for new ones; create, confirm, suspend or end brand connections; create roles beyond the built-in ones; switch modules on or off; and change module settings.
+- Only platform admins create, suspend or restore organizations and approve or reject requests for new ones; create, confirm, suspend or end brand connections; switch modules on or off; and change module settings.
+- Only the platform admin, not staff, makes roles that every brand or every brokerage can use, or a role for one chosen organization; organizations make their own roles too.
 - Only platform admins manage the shared retailers, banners, stores, regions, distributors and distribution centers, and the pipeline that loads distributor files.
 - Caboodle staff (Platform Staff) each have a staff role and, if needed, extra admin rights of their own; they do only the platform work those rights cover. A change to their rights applies from their next action.
 - New staff are invited by email, with a staff role or chosen admin rights, by the platform admin or staff allowed to manage staff. The invitation works for 7 days; the person registers from its link or, with a Caboodle account already, accepts it with their password. Resending gives a new link and the old one stops working. The platform admin and people who are already staff can't be invited.
-- The platform admin, and staff given support access, can open any organization without being a member (support access); there they see only the modules that organization has switched on.
+- The platform admin, and staff given support access, can open any active organization in the app without being a member (support access), where they show as Caboodle Support. There they can do what an Organization Admin can, in the modules that organization has switched on and on every connected brand, including brands from carried-over connections not yet confirmed. Opening an organization is recorded in its activity, and changes made this way are marked as made by Caboodle Support. A suspended organization can't be opened this way.
 
 **Example.** To add a brokerage for a brand, a Caboodle platform admin creates the brokerage and connects it to the brand.
 
-**Related:** 1. Organization, 4. Brand connection, 8. Module
+**Related:** 1. Organization, 4. Brand connection, 5. Members and roles, 8. Module
 
 | Keep / Change / Drop | Your correction | How your clients say it |
 |---|---|---|
@@ -249,6 +255,7 @@ For: everyone. Also called: store brand, door count, banners.
 - Each banner belongs to exactly one retailer.
 - A banner's door count is its number of stores, typed in by Caboodle's platform admins; it isn't counted from the store list.
 - Banners are shared reference data, managed by Caboodle's platform admins.
+- A banner that stores in the store list use can't be moved to another retailer, so those stores' sales never carry another chain's banner.
 - Authorizations, a brand's distributor links and promotion events are all set per banner.
 - A banner can't be deleted while it has authorizations or activities.
 
@@ -268,13 +275,14 @@ For: everyone. Also called: door, ship-to location, store list, stores.
 
 **Rules**
 
-- Each store belongs to one retailer and one of its banners.
+- Each store belongs to one retailer and one of that retailer's banners; a store can't be given another retailer's banner.
 - Caboodle's platform admins keep the store list. Stores in distributor files are matched to it, and a new address can add a store for an admin to approve.
+- Several stores of one retailer can share an address. A platform admin decides whether every store number a distributor sends there is one store, or each store number is a store of its own.
 - In distributor sales, the store is the ship-to customer in the distributor's file, matched to the store list.
 
 **Example.** One Sprouts store in Phoenix is one entry in the store list, under the retailer Sprouts and its banner.
 
-**Related:** 11. Banner, 10. Retailer, 41. Store count and points of distribution
+**Related:** 11. Banner, 10. Retailer, 41. Store count and points of distribution, 64. Retailer aliases and UPC mappings
 
 | Keep / Change / Drop | Your correction | How your clients say it |
 |---|---|---|
@@ -485,7 +493,8 @@ For: everyone. Also called: price list, unit price, case price, price in effect,
 - A list price is set per product and distributor (or delivery method) and starts on its valid-from date; there is one price per product, distributor and date, and it can't be negative.
 - The distributor must be one of the brand's linked distributors.
 - The price in effect on a day is the one with the latest valid-from date on or before that day. A promotion event uses the price in effect on its start date for the distributor its banner is linked to on that date, or 0 when there is none.
-- Saving a price re-prices the brand's approved and sandbox events for that product and distributor that start on or after its valid-from date. A price import does the same for each new price it adds, but not for a price it overwrites.
+- Saving a price re-prices the brand's approved and sandbox events for that product and distributor that start on or after its valid-from date.
+- A price import works like adding prices one by one: a row with a new valid-from date for its product and distributor adds a new price and re-prices those events; a row with the same product, distributor and valid-from date as an existing price only changes that price's amount and re-prices nothing.
 - Changing a price's valid-from date adds a new price instead of moving the old one.
 
 **Example.** A price of $3.00 a unit through KeHE from 1 March means a case of 12 costs $36.00 from that day.
