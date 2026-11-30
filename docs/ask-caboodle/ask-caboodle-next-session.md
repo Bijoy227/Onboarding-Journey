@@ -16,13 +16,13 @@ The owner wants Ask Caboodle finished completely, for brand users, brokerage use
 |---|---|---|
 | F1 | Develop merge 6 + develop sync 5 + platform admins ask as an organization (D283–D286) | Done: merge `ca0efbbef`, sync `6936ff0d8` (paid 8 of 8, $0.52) |
 | F2 | FE core for the demo: admin panel Ask screens with the organization picker ("All of Caboodle" first, D283); the app for brand users, brokerage users and support-mode admins; mock data off; member states since G2. Merge the latest develop into both CS-1362 branches first (conflicts listed in the 2026-11-30 FE check: app `ModuleRouteGuard.tsx` real, `globals.css`, `BrokerDashboard.tsx`, docs; admin `enums/index.ts`, and `navConfig.tsx` needs `SettingOutlined` back) | Next |
-| F3 | Credits, $1 = 1,000 (D288): org users see credits, never $ or tokens; a monthly allowance; the hourly cache write on the platform; FE display | To plan (decisions proposed 2026-11-30, not yet answered) |
+| F3 | Credits, $1 = 1,000 (D288): org users see credits, never $ or tokens; a monthly allowance; the hourly cache write on the platform; FE display | Done `5d96850ee` (D290): `done.credits`, history and usage credits, tokens for platform admins only, `done.costBreakdown`, migration `AddAskCaboodleCredits` (`AskMessages.SharedCacheCostUsd`, applied locally), the monthly limit counted in credits, 20 questions a day by default; FE updates entry. Free tests only (no paid check needed: no answer text changes) |
 | F4 | Answer quality: date sentence checks (D280, all audiences; then the Q90/Q92 brokerage starters), D197 clarify options by the brand's sales, tables and charts only when they help (BE + FE) | To plan |
 | F5 | Speed and cost, measured on real eval runs: `present_answer` carries the text, fewer rejected calls, effort `low`, a smaller prompt, a cost breakdown on the done card | To plan |
 | F6 | C5b: repeated verified questions, verified follow-ups, starters with the brand's values | To plan |
 | F7 | Organization admins ask about their own members, roles and invitations | To plan |
 | F8 | Content: guide part 2 (how-to steps from the final screens), industry-terms glossary, the 100-question starter library (drafts marked, then a paid run) | To plan |
-| F9 | G8 in the repo: the Claude key out of the committed settings files (the owner rotates it), the data-handling statement draft | To plan |
+| F9 | G8 in the repo: the Claude key out of the committed settings files (the owner rotates it), the data-handling statement draft | Done `b6a827808` (key emptied in Development and Staging settings; locally the SDK reads `ANTHROPIC_API_KEY`); statement draft [`ask-caboodle-data-handling-statement.md`](ask-caboodle-data-handling-statement.md) for Constance, 4 lines marked [check] |
 | F10 | FE polish: visuals while waiting, simpler admin screens (§10.10), credits, the cost breakdown | To plan |
 | F11 | Launch: the baseline full eval (about $5, approved in principle), the admin manual with screenshots, push, handoff | To plan |
 
