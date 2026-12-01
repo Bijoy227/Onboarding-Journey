@@ -1,6 +1,6 @@
 # Import Wizard — User guide
 
-**For:** platform admins, brokerages and brand users · **Updated:** 2026-11-30 (after P17)
+**For:** platform admins, brokerages and brand users · **Updated:** 2026-12-01 (after P18)
 
 The Import Wizard takes a CSV or Excel file in whatever layout it comes in and imports it into Caboodle through a **recipe**. The recipe says where the table is in the file and how each field is made from its columns. Claude writes the first recipe and you check it. **Nothing is imported until you've seen the preview and pressed Import.**
 
@@ -62,7 +62,11 @@ KeHE, UNFI and Distributor sales keep their own uploads. Promo rules stay closed
    - More than 10% of rows rejected blocks the import: fix the recipe or the file first.
 5. **Import.** The result shows what was imported and what was refused, with an error file to download.
 
-**Simple promotions** add a step before the import. Answer the account, brand or promotion names the wizard couldn't match. Fill in the deals it couldn't read, or **Ask Claude** for suggestions; each suggestion has to be accepted by you. Then **Save N promotions**.
+**Simple promotions** use the Simple Entries page's own columns: Retailer, Banner, Category, Product Name, UPC, EDLP Y/N, EDLP Event Name, Everyday Allowance, Event Name, Start Date, End Date, OI%, MCB %, Scan $, TPR $, Ad/TPR Fees $ and Comments, with the **Promotion Title** and **Plan year** given once. What a file says in its own way (a deal written as text, a status, a month header, notes) is listed under **Read from the file**, each line saying which fields it fills. The file can hold one sheet per product or per month (each sheet's name or a title cell can fill a field), or products or months as blocks of columns side by side. Distributor deals aren't imported: Simple Entries holds retailer deals. A file with no status column is imported as the page's rows are.
+
+**How the wizard reads your file** (in the Recipe step, closed until you open it) says which sheets are read and which are left out and why, where the table is, what one record is, and how each field is filled. When the AI wasn't sure about something, it is listed there to check.
+
+Promotions add a step before the import. Answer the retailer, product, brand or promotion names the wizard couldn't match. Fill in the deals it couldn't read, or **Ask Claude** for suggestions; each suggestion has to be accepted by you. Then **Save N promotions**.
 
 **Saved recipes.** When an import went well, use **Save recipe**. The next file with the same layout picks it up by itself, with no Claude call. *Import Wizard → Saved recipes* lists them, with versions, rename and archive.
 

@@ -22,6 +22,8 @@
 # - -Check ProductLists (P15c): four synthetic product lists on Haiku 5.5 twice each, the checklist-like one (three UPC columns) on
 #   Sonnet 5.5 once too, and a messy product list through the wizard's own step. Stops at $0.10; -DryRun runs it with a stand-in Claude.
 # - -Check ProductChecklist (P15c): the checklist-like product list alone, on Haiku 5.5 twice. Stops at $0.02.
+# - -Check Promotions (P18h): Simple promotions in five layouts through the wizard's recipe step once each, and the owner's file when
+#   -PromotionsFile names it (counts only). Stops at $0.25.
 #   The review workbooks hold cell values and stay in "Sample Files\expected" (ignored by git). They are never printed here.
 # Every billed run needs -Confirm, given only after the owner said "run the paid check" with the cost stated; real-file runs send
 # the files' rows to Anthropic, which that go-ahead covers. -DryRun runs RealContacts or RealDeals with a stand-in Claude instead:
@@ -31,7 +33,8 @@
 param(
     [switch]$Confirm,
     [switch]$DryRun,
-    [ValidateSet('Recipes', 'Deals', 'Messy', 'RealContacts', 'RealDeals', 'RealMarks', 'Lists', 'P13Lists', 'PriceLists', 'MessyPriceList', 'ProductLists', 'ProductChecklist')][string]$Check = 'Recipes',
+    [ValidateSet('Recipes', 'Deals', 'Messy', 'RealContacts', 'RealDeals', 'RealMarks', 'Lists', 'P13Lists', 'PriceLists', 'MessyPriceList', 'ProductLists', 'ProductChecklist', 'Promotions')][string]$Check = 'Recipes',
+    [string]$PromotionsFile = '',
     [string]$Worktree = 'D:\Fork\Caboodle BE Repository\caboodle.backend-import-wizard',
     [string]$Samples = (Join-Path $PSScriptRoot '..\Sample Files'),
     [string]$Target = 'caboodle_iw',
@@ -40,10 +43,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $real = $Check -like 'Real*'
 $free = $Check -eq 'RealMarks' -or $DryRun
-if ($DryRun -and $Check -notin @('RealContacts', 'RealDeals', 'Lists', 'P13Lists', 'PriceLists', 'MessyPriceList', 'ProductLists', 'ProductChecklist')) { throw 'Refusing: -DryRun is for RealContacts, RealDeals, Lists, P13Lists, PriceLists, MessyPriceList, ProductLists and ProductChecklist only.' }
+if ($DryRun -and $Check -notin @('RealContacts', 'RealDeals', 'Lists', 'P13Lists', 'PriceLists', 'MessyPriceList', 'ProductLists', 'ProductChecklist', 'Promotions')) { throw 'Refusing: -DryRun is for RealContacts, RealDeals, Lists, P13Lists, PriceLists, MessyPriceList, ProductLists, ProductChecklist and Promotions only.' }
 if (-not $free -and -not $Confirm) { throw 'Refusing: this check is billed. Run it with -Confirm once the owner said "run the paid check".' }
 if ($CapUsd -le 0) {
-    $CapUsd = switch ($Check) { 'Deals' { 0.25 } 'RealContacts' { 0.20 } 'RealDeals' { 0.30 } 'Lists' { 0.08 } 'P13Lists' { 0.08 } 'PriceLists' { 0.10 } 'MessyPriceList' { 0.05 } 'ProductLists' { 0.10 } 'ProductChecklist' { 0.02 } default { 0.75 } }
+    $CapUsd = switch ($Check) { 'Deals' { 0.25 } 'RealContacts' { 0.20 } 'RealDeals' { 0.30 } 'Lists' { 0.08 } 'P13Lists' { 0.08 } 'PriceLists' { 0.10 } 'MessyPriceList' { 0.05 } 'ProductLists' { 0.10 } 'ProductChecklist' { 0.02 } 'Promotions' { 0.25 } default { 0.75 } }
 }
 $filter = switch ($Check) {
     'Deals' { 'FullyQualifiedName~ImportAiDealLiveCheckTests' }
@@ -57,6 +60,7 @@ $filter = switch ($Check) {
     'MessyPriceList' { 'FullyQualifiedName~ImportAiListsLiveCheckTests.TheMessyPriceListGetsARecipeFromClaude' }
     'ProductLists' { 'FullyQualifiedName~ImportAiListsLiveCheckTests.TheProductListsGetARecipeFromClaude' }
     'ProductChecklist' { 'FullyQualifiedName~ImportAiListsLiveCheckTests.TheChecklistProductListGetsARecipeFromHaiku' }
+    'Promotions' { 'FullyQualifiedName~ImportAiListsLiveCheckTests.ThePromotionLayoutsGetARecipeFromClaude' }
     default { 'FullyQualifiedName~ImportWizard.ImportAiLiveCheckTests' }
 }
 
@@ -67,6 +71,7 @@ if (-not $free) {
     $env:IMPORT_WIZARD_LIVE_AI_KEY = $match.Groups[1].Value
 }
 if ($DryRun) { $env:IMPORT_WIZARD_REAL_DRY_RUN = '1' }
+if ($PromotionsFile) { $env:IMPORT_WIZARD_PROMOTIONS_FILE = (Resolve-Path -LiteralPath $PromotionsFile).Path }
 $env:IMPORT_WIZARD_LIVE_AI_CAP = $CapUsd.ToString([Globalization.CultureInfo]::InvariantCulture)
 if ($real) {
     if (-not (Test-Path -LiteralPath $Samples)) { throw "The sample files folder isn't there: $Samples" }
@@ -89,7 +94,7 @@ try {
 }
 finally {
     Pop-Location
-    foreach ($name in 'IMPORT_WIZARD_LIVE_AI_KEY', 'IMPORT_WIZARD_LIVE_AI_CAP', 'IMPORT_WIZARD_REAL_DRY_RUN', 'IMPORT_WIZARD_SAMPLES', 'IMPORT_WIZARD_CONNECTION_STRING') {
+    foreach ($name in 'IMPORT_WIZARD_LIVE_AI_KEY', 'IMPORT_WIZARD_LIVE_AI_CAP', 'IMPORT_WIZARD_REAL_DRY_RUN', 'IMPORT_WIZARD_SAMPLES', 'IMPORT_WIZARD_CONNECTION_STRING', 'IMPORT_WIZARD_PROMOTIONS_FILE') {
         Remove-Item "Env:\$name" -ErrorAction SilentlyContinue
     }
     Get-ChildItem -Path (Join-Path $Worktree 'caboodle\tests') -Directory -Filter TestResults -Recurse -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
