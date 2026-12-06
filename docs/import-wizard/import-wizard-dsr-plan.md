@@ -245,7 +245,7 @@ Read from BE `feature/CS-1292-import-wizard` @ `f446885aa`, caboodle.web `featur
     - **The database after:** November holds 297 records (every one linked to a store) and 28 waiting rows, not double; two sync runs of 297 and 28; September's 11,914 KeHE rows untouched.
     - **Admin:** Settings shows the two imports on, each open to brands, and nothing else on; the drawer gives the job's counts and the Unmapped data link.
     - **No page errors.** One console error comes from the Distributor Sales Report page itself, outside the wizard (L51).
-  - **Left on `caboodle_iw`:** the setup stays for P19e and the owner's own look. `iw-p19d-cleanup.ps1` (this session's scratchpad) removes exactly what `iw-p19d-setup.ps1` added. If the scratchpad is gone, those are the only `import-wizard` row in `Configuration.Modules`, its one assignment, and the only `DataHub.ImportWizardPlatformSettings` row. The 3 test imports stay (one left at Review expires), and so do Rise & Puff's November 2026 KeHE rows (297 records, 28 waiting, the store links and aliases the job added).
+  - **The setup was undone on 2026-12-07** (the owner asked): `iw-p19d-cleanup.ps1` removed exactly what `iw-p19d-setup.ps1` added (the `import-wizard` module, its assignment on Rise & Puff, the settings row). With no settings row the wizard reads its defaults again: off, no import switched on. A P19e paid check needs the setup again (`iw-p19d-setup.ps1 -Brand <brand>`, this session's scratchpad). Left on `caboodle_iw`: the 3 test imports (one left at Review expires), and so do Rise & Puff's November 2026 KeHE rows (297 records, 28 waiting, the store links and aliases the job added).
 
 ### P19e — Claude and the paid check · size S + paid
 
