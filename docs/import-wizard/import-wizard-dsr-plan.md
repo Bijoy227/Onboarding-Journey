@@ -1,6 +1,6 @@
 # Import Wizard — Distributor Sales Records (P19)
 
-**Plan written 2026-12-06 · approved 2026-12-07 with all recommendations (IW-D66) · P19a committed `b108f5e5b`; next P19b.**
+**Plan written 2026-12-06 · approved 2026-12-07 with all recommendations (IW-D66) · P19a committed `b108f5e5b`; P19b committed `ee3bddac9`; next P19c.**
 Read from BE `feature/CS-1292-import-wizard` @ `f446885aa`, caboodle.web `feature/CS-1292-import-wizard` @ `97f59caa`, caboodle.webcrawler `feature/kehe-report-filters`, local `caboodle_iw`.
 
 ## 1. What was asked (owner, 2026-12-06, IW-D65)
@@ -169,6 +169,21 @@ Read from BE `feature/CS-1292-import-wizard` @ `f446885aa`, caboodle.web `featur
 - **When they agree with each other and with the month picked:** go on.
 - **When they differ:** say so; the person chooses.
 - **A file with several months:** the preview counts rows per month, and the person picks one. The other months' rows are left out with the reason (P19-6).
+- **Built (`ee3bddac9`):**
+  - **A new optional field, Report Period,** on both imports, mapped to a column. The name match maps KeHE's DateRangeSelected to it.
+    - **What it reads:** a date, an Excel date cell, a month and year ("October 2026", "Oct-26", "2026-10"), or a date range within one month ("10/1/2026 to 10/31/2026").
+    - **What it rejects:** a range across two months, and anything else.
+    - **Not written:** it is checked and never written into the job's file.
+  - **A row for another month is skipped:** "The row is for September 2026; this import is for October 2026." It is counted under its month, and checked before KeHE's quantity rule, so a September row with no quantity still counts as September. A blank Report Period is imported as the import's month.
+  - **The import's month:** the Month and Year given for the whole file; otherwise the one month the rows all give.
+  - **The preview:**
+    - **`monthsInFile`:** the import's month with the records it brings, then each other month with the rows left out. A note says the same.
+    - **No row for the month:** a problem asks for the month the rows are for.
+    - **`nameSays`:** the month the file's name (else the sheet's) names. When it differs, a note says so; it doesn't stop the import.
+    - **Rows for several months** with no month given: the problem now also says to map Report Period.
+  - **Picking another month:** the person changes Month and Year and previews again; no separate answer is stored.
+  - **For the screens:** `passedToImporter` stays the whole-file Month and Year; Report Period comes as `monthPeriod`. The FE contract is updated.
+  - **Tests:** 53 new; every new or changed line covered (237 of 237); the whole solution 11,767 green.
 
 ### P19c — Matching estimate in the preview · size M
 
