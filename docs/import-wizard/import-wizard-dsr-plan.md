@@ -1,6 +1,6 @@
 # Import Wizard — Distributor Sales Records (P19)
 
-**Plan written 2026-12-06 · approved 2026-12-07 with all recommendations (IW-D66) · P19a committed `b108f5e5b`; P19b committed `ee3bddac9`; P19c committed `da9ffa8d7`; P19d committed (BE `947c6d23e`, `362178d4f`; caboodle.web `22cd05fd`, `cae57499`; caboodle.admin `251a4a1`), browser run passed; next P19e.**
+**Plan written 2026-12-06 · approved 2026-12-07 with all recommendations (IW-D66) · P19a committed `b108f5e5b`; P19b committed `ee3bddac9`; P19c committed `da9ffa8d7`; P19d committed (BE `947c6d23e`, `362178d4f`; caboodle.web `22cd05fd`, `cae57499`; caboodle.admin `251a4a1`), browser run passed; P19e free part committed (BE `77ce2fa0b`); the paid check waits for the owner's real files (P19-13).**
 Read from BE `feature/CS-1292-import-wizard` @ `f446885aa`, caboodle.web `feature/CS-1292-import-wizard` @ `97f59caa`, caboodle.webcrawler `feature/kehe-report-filters`, local `caboodle_iw`.
 
 ## 1. What was asked (owner, 2026-12-06, IW-D65)
@@ -252,6 +252,12 @@ Read from BE `feature/CS-1292-import-wizard` @ `f446885aa`, caboodle.web `featur
 - **Prompt hints for both report formats:** the run-together KeHE headers, and UNFI's Product/UPC.
 - **Real files:** each portal export as downloaded, plus one as brands send it.
 - **Paid check:** capped at $0.25.
+- **Built, the free part (BE `77ce2fa0b`, 2026-12-07):**
+  - **Claude's field list** now carries `reportHeader`, the header the report prints for the field (KeHE's run-together `CurrentYearQTY`, `DateRangeSelected` for Report Period), and `givenForTheWholeFile` on Month and Year.
+  - **Both prompts' rules** (clean and messy files) say what the two mean: a column with the report's header holds the field; a field given for the whole file is always a FileValue, never a column, and a column of report dates or months goes to Report Period. Other imports' field lists are unchanged.
+  - **UNFI's Product/UPC:** the field's help adds "A brand's own file may call it UPC.", and Product Code says it is UNFI's own code, not the UPC (the help shows on the screens too).
+  - **Tests:** 1 new; the Import Wizard tests 1,182 green.
+  - **The paid check is not run.** It needs the owner's files (P19-13: one KeHE Full POD Vendor export and one UNFI Sales Details export as downloaded, plus one file as a brand sends it) and the owner's "run the paid check". Cap $0.25.
 
 **Order:** P19a → P19b → P19c → P19d → P19e, one small commit each. P19a alone is a working import from the admin screens.
 
