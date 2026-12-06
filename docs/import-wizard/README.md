@@ -11,7 +11,7 @@ The approved recipe is saved, so the next file with the same layout needs no AI 
 
 **Status (2026-12-06): paused (IW-D65).**
 - **Jira: CS-1292.** 23 imports are built (P0–P18, except P18d): master data, the brand pages, the brokerage pages and Simple promotions. All are committed and tested, and all are **switched off**.
-- **Next: Distributor Sales Records** (KeHE and UNFI data combined). It gets its own plan before any code.
+- **Next: Distributor Sales Records** (KeHE and UNFI data combined): [the plan](import-wizard-dsr-plan.md) (P19), decisions P19-1 to P19-15 pending.
 - **Local `caboodle_iw` was reset on 2026-12-06:** no wizard settings, modules, AI rows or test imports. The switches as they were are in IW-D65.
 - **Paused items:** see the plan, §8 "Paused".
 
@@ -20,6 +20,7 @@ The approved recipe is saved, so the next file with the same layout needs no AI 
 | File | What it holds |
 |---|---|
 | [import-wizard-plan.md](import-wizard-plan.md) | **The implementation plan:** how to work, facts checked in the BE, architecture, packages P0–P18, milestones, risks, status and what is paused. Start here in a new session |
+| [import-wizard-dsr-plan.md](import-wizard-dsr-plan.md) | **P19, Distributor Sales Records:** how KeHE and UNFI files are saved today, which columns come from the file and which are worked out, the packages and decisions |
 | [import-wizard-pilot-checklist.md](import-wizard-pilot-checklist.md) | **Before the pilot (P11):** how it ships with Ask Caboodle, what the release brings, steps per environment, the DevOps request, open items, when the pilot is proven |
 | [import-wizard-admin-guide.md](import-wizard-admin-guide.md) | **For platform admins:** switching it on, one import from start to finish, saved recipes, what Claude sees and costs, what to do when it says no |
 | [import-wizard-sample-files-review.md](import-wizard-sample-files-review.md) | What the owner's five real files hold, what the wizard can extract, the promotions analysis, and the design changes that came from it (IW-D18–IW-D23). Structure only, no customer data |
