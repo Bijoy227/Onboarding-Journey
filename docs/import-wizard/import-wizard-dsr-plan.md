@@ -1,6 +1,6 @@
 # Import Wizard — Distributor Sales Records (P19)
 
-**Plan written 2026-12-06 · approved 2026-12-07 with all recommendations (IW-D66) · P19a committed `b108f5e5b`; P19b committed `ee3bddac9`; P19c committed `da9ffa8d7`; next P19d.**
+**Plan written 2026-12-06 · approved 2026-12-07 with all recommendations (IW-D66) · P19a committed `b108f5e5b`; P19b committed `ee3bddac9`; P19c committed `da9ffa8d7`; P19d committed (BE `947c6d23e`, `362178d4f`; caboodle.web `22cd05fd`, `cae57499`; caboodle.admin `251a4a1`), browser run passed; next P19e.**
 Read from BE `feature/CS-1292-import-wizard` @ `f446885aa`, caboodle.web `feature/CS-1292-import-wizard` @ `97f59caa`, caboodle.webcrawler `feature/kehe-report-filters`, local `caboodle_iw`.
 
 ## 1. What was asked (owner, 2026-12-06, IW-D65)
@@ -221,6 +221,31 @@ Read from BE `feature/CS-1292-import-wizard` @ `f446885aa`, caboodle.web `featur
   - skipped and rejected rows.
 - **Results:** the job's counts and links to the Unmapped screens.
 - **Admin:** the two imports in Settings.
+- **Built (2026-12-07):**
+  - **BE `947c6d23e`:** the results give the upload job's own counts. The import job doesn't keep them, so the wizard reads the job's sync run (brand, provider, month, year, file upload, the file's hash, started after the import): `import.distributorSales` = rows saved and rows waiting in Unmapped. The results line says "325 rows sent to the import; 297 saved as Distributor Sales Records and 28 waiting in Unmapped for review." 4 tests; the FE contract (`docs/ImportWizard-FE.md`) is updated.
+  - **BE `362178d4f`:** a recipe without Month or Year now says "Month is required: give it for the whole file." The general "map a column, a constant or a file-level value" named controls the screens don't offer for these two (found in the browser run).
+  - **caboodle.web `22cd05fd`:**
+    - **The way in:** "Use the Import Wizard" under the Distributor Sales Report page's Upload. The new-import dialog shows **Distributor Sales Records** as one import ("KeHE or UNFI report"), then the provider.
+    - **The provider from the columns:** the browser reads the file's first rows (nothing is sent) and counts each provider's own column names. With no provider picked, the one the columns name is picked ("Its columns are a KeHE report's.") and the file uploads. When the columns name the other provider, or nothing tells, the file waits and the person chooses.
+    - **The recipe:** Month and Year come first, as values for the whole file (a month list and a year box); Preview waits for them. Required fields first, then recommended ones, marked "recommended". Each field's help names the report's own header.
+    - **The file's months:** chips for each month the last preview found, and the month the file name gives; one click sets Month and Year.
+    - **The preview:** "KeHE · November 2026", the months left out, the matching estimate (will save, will wait, why, the top retailer names and UPCs, a link to Products), and the replace line. When the import replaces saved rows, Import waits for the tick "Replace November 2026 KeHE data", and the confirm says how many rows are replaced.
+    - **The results:** Sent, Saved, Unmapped and Refused, and a button to the Distributor Sales Report page.
+    - `cae57499`: the card says "Unmapped" ("Waiting in Unmapped" wrapped onto two lines).
+  - **caboodle.admin `251a4a1`:** the import drawer gives "The upload's job saved 297 rows and left 28 waiting in Unmapped for review." with a link to **Unmapped data**. Settings needed no change: it lists every import, and the two appear with their brand switches.
+  - **Not as planned: the Unmapped links.** The Unmapped review screens are in caboodle.admin only (`/unmapped-data`); brand pages have none. So the admin drawer links there, and the brand's results link to the Distributor Sales Report page instead.
+  - **Checks:** web `tsc` and ESLint clean, jest green (import wizard 32, Distributor Sales and data upload 129, back navigation 20), `yarn build:dev` builds; admin `tsc` and ESLint clean; BE 11,776 green, then the Import Wizard tests 1,181 green after `362178d4f`.
+  - **Browser run** (Chrome; the owner signed in; local API on `caboodle_iw`, Claude off, $0):
+    - **Setup (P19-14):** the wizard on, only the two imports switched on and open to brands, the Import Wizard module on one brand (Rise & Puff). Every paused import stays off.
+    - **Who:** a brokerage admin working in the brand (P19-11).
+    - **The file:** synthetic, a KeHE portal layout of 345 rows built from the brand's own saved rows: 325 for November 2026 (15 with an unknown retailer, 10 with UPCs outside the catalog) and 20 for October.
+    - **First import (November empty):** entry → dialog with KeHE picked from the columns → recipe (19 of 19 columns matched by name; Report Period from DateRangeSelected) in 4 s → Month and Year given → **preview in 2.5 s** with the estimate → imported in 7 s.
+    - **The estimate matched the job exactly:** about 297 will save and 28 will wait; the job saved 297 and left 28 in Unmapped. October's 20 rows were left out.
+    - **Second import (same month):** "This import replaces the 325 KeHE rows saved for November 2026: 297 Distributor Sales Records and 28 rows waiting in Unmapped." Import stayed off until the tick; preview 2.0 s, imported in 4.5 s.
+    - **The database after:** November holds 297 records (every one linked to a store) and 28 waiting rows, not double; two sync runs of 297 and 28; September's 11,914 KeHE rows untouched.
+    - **Admin:** Settings shows the two imports on, each open to brands, and nothing else on; the drawer gives the job's counts and the Unmapped data link.
+    - **No page errors.** One console error comes from the Distributor Sales Report page itself, outside the wizard (L51).
+  - **Left on `caboodle_iw`:** the setup stays for P19e and the owner's own look. `iw-p19d-cleanup.ps1` (this session's scratchpad) removes exactly what `iw-p19d-setup.ps1` added. If the scratchpad is gone, those are the only `import-wizard` row in `Configuration.Modules`, its one assignment, and the only `DataHub.ImportWizardPlatformSettings` row. The 3 test imports stay (one left at Review expires), and so do Rise & Puff's November 2026 KeHE rows (297 records, 28 waiting, the store links and aliases the job added).
 
 ### P19e — Claude and the paid check · size S + paid
 
