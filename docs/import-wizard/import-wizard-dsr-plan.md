@@ -1,6 +1,6 @@
 # Import Wizard — Distributor Sales Records (P19)
 
-**Plan written 2026-12-06 · approved 2026-12-07 with all recommendations (IW-D66) · P19a committed `b108f5e5b`; P19b committed `ee3bddac9`; next P19c.**
+**Plan written 2026-12-06 · approved 2026-12-07 with all recommendations (IW-D66) · P19a committed `b108f5e5b`; P19b committed `ee3bddac9`; P19c committed `da9ffa8d7`; next P19d.**
 Read from BE `feature/CS-1292-import-wizard` @ `f446885aa`, caboodle.web `feature/CS-1292-import-wizard` @ `97f59caa`, caboodle.webcrawler `feature/kehe-report-filters`, local `caboodle_iw`.
 
 ## 1. What was asked (owner, 2026-12-06, IW-D65)
@@ -195,6 +195,20 @@ Read from BE `feature/CS-1292-import-wizard` @ `f446885aa`, caboodle.web `featur
   - "about N rows will save" and "about N will wait in Unmapped";
   - the top unmatched retailers and UPCs, so the person can fix aliases or products first.
 - **The job's own matching stays the authority:** the estimate is labelled as one.
+- **Built (`da9ffa8d7`):**
+  - **What it reads:** the file the wizard hands the job, read with the job's own reader. It runs only when the preview can import.
+  - **Read only.** The job's retailer resolver can create a retailer entity (for the Confidential and Single Store rules), so the estimate doesn't use it; it applies the same rules itself and only looks the retailer up. Store matching is the job's own service run as lookups: no store created, nothing staged, no address sent to Google. The tests run the real store matching and check that nothing is written.
+  - **The same lookups as the job:** approved retailer and store aliases, the Store List with customer links and cached addresses, the brand's UPC mappings and products.
+  - **A row saves** when its retailer is matched, its store is found or is one the job would add, and its UPC is in the catalog (the job's own rule). A full address of a known retailer that isn't geocoded yet counts as a store the job adds.
+  - **`preview.distributorSales.matching`** gives:
+    - the rows that will save and the rows that will wait;
+    - the rows per reason: retailer, store and UPC;
+    - the rows whose store the job would add;
+    - the five retailer names and the five UPCs most waiting rows have (KeHE also gives each UPC's description).
+  - **A note:** "About 940 of 1,342 rows will save … This is an estimate: the import's own matching decides."
+  - **Other brands (P19-8):** rows whose UPC isn't in the catalog and whose Brand Name is neither the brand's nor one its catalog rows carry. The preview gives their count and names, and a note. They are imported as today.
+  - **Not measured yet:** the estimate loads what the job loads (on `caboodle_iw`: 19k stores, 28k customer links, 23k cached addresses, 34k aliases). Its time on a real file is measured in the P19d browser run.
+  - **Tests:** 5 new; every new or changed line covered (261 of 261); the whole solution 11,772 green; the API starts on `caboodle_iw`.
 
 ### P19d — The screens (caboodle.web; caboodle.admin settings) · size M
 
