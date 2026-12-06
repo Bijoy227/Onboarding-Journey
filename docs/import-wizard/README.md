@@ -9,9 +9,9 @@ An AI-assisted import:
 
 The approved recipe is saved, so the next file with the same layout needs no AI call.
 
-**Status (2026-12-06): paused (IW-D65).**
+**Status (2026-12-07): paused (IW-D65) except Distributor Sales Records (P19, IW-D66).**
 - **Jira: CS-1292.** 23 imports are built (P0–P18, except P18d): master data, the brand pages, the brokerage pages and Simple promotions. All are committed and tested, and all are **switched off**.
-- **Next: Distributor Sales Records** (KeHE and UNFI data combined): [the plan](import-wizard-dsr-plan.md) (P19), decisions P19-1 to P19-15 pending.
+- **Now: Distributor Sales Records** (KeHE and UNFI data combined): [the plan](import-wizard-dsr-plan.md) (P19), approved with all recommendations (IW-D66). P19a committed (BE `b108f5e5b`); next P19b, P19c, P19d, P19e.
 - **Local `caboodle_iw` was reset on 2026-12-06:** no wizard settings, modules, AI rows or test imports. The switches as they were are in IW-D65.
 - **Paused items:** see the plan, §8 "Paused".
 

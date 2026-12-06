@@ -1,6 +1,6 @@
 # Import Wizard — Distributor Sales Records (P19)
 
-**Plan written 2026-12-06 · decisions P19-1 to P19-15 pending.**
+**Plan written 2026-12-06 · approved 2026-12-07 with all recommendations (IW-D66) · P19a committed `b108f5e5b`; next P19b.**
 Read from BE `feature/CS-1292-import-wizard` @ `f446885aa`, caboodle.web `feature/CS-1292-import-wizard` @ `97f59caa`, caboodle.webcrawler `feature/kehe-report-filters`, local `caboodle_iw`.
 
 ## 1. What was asked (owner, 2026-12-06, IW-D65)
@@ -153,6 +153,12 @@ Read from BE `feature/CS-1292-import-wizard` @ `f446885aa`, caboodle.web `featur
   - **Round trip:** the wizard's CSV read back by the job's own reader gives the same records as the original portal file, for both providers.
   - The skip and reject rules.
   - **The database test:** the real job on `caboodle_iw` from a wizard import, with counts matching the page's own upload of the same file.
+- **Built (`b108f5e5b`, IW-D66):**
+  - The fields carry the spaced names and the portal's own (`reportHeader`); the file is written as the job's own DTO and read back by the job's reader, now shared (`DistributorReportFileReader`). Month and Year are given to the job, not written (`passedToImporter`).
+  - The replace count is records plus rows **still waiting** in Unmapped (resolved rows are records already). It is counted again at confirm, which needs `replace=true`.
+  - Confirm also refuses while a store clean-up runs: the job would fail then.
+  - **The database test changed:** the real job, given the portal report and the wizard's file, hands its save step identical rows with the same counts (KeHE and UNFI, no database). The save step adds retailer aliases, store links and suggestions a test couldn't undo on a shared database; the P19d browser run on a test brand covers it. The counting SQL is checked on `caboodle_iw` (read only).
+  - The FE contract is in the BE's `docs/ImportWizard-FE.md` (targets, `group` and the new field flags, `preview.distributorSales`, `confirm?replace=true`).
 
 ### P19b — The period from the file · size S
 
