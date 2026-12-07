@@ -14,7 +14,7 @@ The approved recipe is saved, so the next file with the same layout needs no AI 
 - **Now: Distributor Sales Records** (KeHE and UNFI data combined): [the plan](import-wizard-dsr-plan.md) (P19), approved with all recommendations (IW-D66). P19a committed (BE `b108f5e5b`); P19b committed (BE `ee3bddac9`); P19c committed (BE `da9ffa8d7`); P19d committed (BE `947c6d23e`, `362178d4f`; caboodle.web `22cd05fd`, `cae57499`; caboodle.admin `251a4a1`), browser run passed; P19e free part committed (BE `77ce2fa0b`); the paid check waits for the owner's real KeHE and UNFI files.
 - **develop merged into the BE branch on 2026-12-07** (BE only; merge `5ba1879b4`, sync `c9cd00e15`; not pushed; IW-D67). Banner SKUs and Price lists are out of the wizard's list until they follow develop's templates (L52); contacts' new required fields: L53.
 - **Ask Caboodle merged into the BE branch on 2026-12-07** (merge `0306e6a38`, syncs `70313a7de` and `4d9781079`; not pushed; IW-D68). The whole suite is green again (L54 closed).
-- **Local `caboodle_iw` was reset on 2026-12-06:** no wizard settings, modules, AI rows or test imports. The switches as they were are in IW-D65.
+- **Local `caboodle_iw` was reset on 2026-12-06:** no wizard settings, modules, AI rows or test imports. The switches as they were are in IW-D65. On 2026-12-07 it got develop's and Ask Caboodle's migrations (none pending), and every wizard database test passes on it (BE `23f734625`; plan §8).
 - **Paused items:** see the plan, §8 "Paused".
 
 ## Files
