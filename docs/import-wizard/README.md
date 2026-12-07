@@ -12,6 +12,7 @@ The approved recipe is saved, so the next file with the same layout needs no AI 
 **Status (2026-12-07): paused (IW-D65) except Distributor Sales Records (P19, IW-D66).**
 - **Jira: CS-1292.** 23 imports are built (P0–P18, except P18d): master data, the brand pages, the brokerage pages and Simple promotions. All are committed and tested, and all are **switched off**.
 - **Now: Distributor Sales Records** (KeHE and UNFI data combined): [the plan](import-wizard-dsr-plan.md) (P19), approved with all recommendations (IW-D66). P19a committed (BE `b108f5e5b`); P19b committed (BE `ee3bddac9`); P19c committed (BE `da9ffa8d7`); P19d committed (BE `947c6d23e`, `362178d4f`; caboodle.web `22cd05fd`, `cae57499`; caboodle.admin `251a4a1`), browser run passed; P19e free part committed (BE `77ce2fa0b`); the paid check waits for the owner's real KeHE and UNFI files.
+- **develop merged into the BE branch on 2026-12-07** (BE only; merge `5ba1879b4`, sync `c9cd00e15`; not pushed; IW-D67). Banner SKUs and Price lists are out of the wizard's list until they follow develop's templates (L52); contacts' new required fields: L53.
 - **Local `caboodle_iw` was reset on 2026-12-06:** no wizard settings, modules, AI rows or test imports. The switches as they were are in IW-D65.
 - **Paused items:** see the plan, §8 "Paused".
 
@@ -38,7 +39,7 @@ The approved recipe is saved, so the next file with the same layout needs no AI 
 
 ## Working setup
 
-- **BE:** the worktree `D:\Fork\Caboodle BE Repository\caboodle.backend-import-wizard`, branch `feature/CS-1292-import-wizard` from `feature/ask-caboodle` (`0d09ed0e3`).
+- **BE:** the worktree `D:\Fork\Caboodle BE Repository\caboodle.backend-import-wizard`, branch `feature/CS-1292-import-wizard` from `feature/ask-caboodle` (`0d09ed0e3`); develop merged in on 2026-12-07 (`5ba1879b4`).
   - Its own local database is `caboodle_iw`.
   - How to run the API from it: plan §0 item 4. Launchers are in [tools/](tools/).
 - **Docs:** this folder, in the main Onboarding-Journey tree with no worktree.
