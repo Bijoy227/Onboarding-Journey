@@ -16,6 +16,11 @@ The approved recipe is saved, so the next file with the same layout needs no AI 
 - **Ask Caboodle merged into the BE branch on 2026-12-07** (merge `0306e6a38`, syncs `70313a7de` and `4d9781079`; not pushed; IW-D68). The whole suite is green again (L54 closed).
 - **Local `caboodle_iw` was reset on 2026-12-06:** no wizard settings, modules, AI rows or test imports. The switches as they were are in IW-D65. On 2026-12-07 it got develop's and Ask Caboodle's migrations (none pending), and every wizard database test passes on it (BE `23f734625`; plan §8).
 - **Paused items:** see the plan, §8 "Paused".
+- **Platform admins import for an organization** ([the plan](import-wizard-admin-for-organization-plan.md), P20, approved 2026-12-07, IW-D69). In the admin panel: import → organization that fits it (brands only for Distributor Sales Records) → distributor → file, then the brand pages' flow. Built on the CS-1276 branch:
+  - **P20a, BE:** `8c0a40294`, `ac17e1e81`, `676141e12`;
+  - **P20b, caboodle.admin:** `f8ce956`;
+  - **P20c, caboodle.web:** `8d867703`.
+  - **P20d, the browser run:** prepared, not run yet. It needs the owner signed in (plan §10).
 
 ## Files
 
@@ -23,6 +28,7 @@ The approved recipe is saved, so the next file with the same layout needs no AI 
 |---|---|
 | [import-wizard-plan.md](import-wizard-plan.md) | **The implementation plan:** how to work, facts checked in the BE, architecture, packages P0–P18, milestones, risks, status and what is paused. Start here in a new session |
 | [import-wizard-dsr-plan.md](import-wizard-dsr-plan.md) | **P19, Distributor Sales Records:** how KeHE and UNFI files are saved today, which columns come from the file and which are worked out, the packages and decisions |
+| [import-wizard-admin-for-organization-plan.md](import-wizard-admin-for-organization-plan.md) | **P20, platform admins import for an organization:** which imports need a brand or a brokerage, the admin flow, the backend approach, packages P20a–P20d and decisions P20-1 to P20-9 |
 | [import-wizard-pilot-checklist.md](import-wizard-pilot-checklist.md) | **Before the pilot (P11):** how it ships with Ask Caboodle, what the release brings, steps per environment, the DevOps request, open items, when the pilot is proven |
 | [import-wizard-admin-guide.md](import-wizard-admin-guide.md) | **For platform admins:** switching it on, one import from start to finish, saved recipes, what Claude sees and costs, what to do when it says no |
 | [import-wizard-sample-files-review.md](import-wizard-sample-files-review.md) | What the owner's five real files hold, what the wizard can extract, the promotions analysis, and the design changes that came from it (IW-D18–IW-D23). Structure only, no customer data |
