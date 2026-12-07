@@ -28,7 +28,8 @@
 # Every billed run needs -Confirm, given only after the owner said "run the paid check" with the cost stated; real-file runs send
 # the files' rows to Anthropic, which that go-ahead covers. -DryRun runs RealContacts or RealDeals with a stand-in Claude instead:
 # free, no key, nothing sent.
-# The key is read in-process from the worktree's local appsettings (IntelligenceSettings:ClaudeApiKey) and never printed. Only
+# The key is read in-process from the worktree's local appsettings (IntelligenceSettings:ClaudeApiKey), or, where that is empty
+# (Ask Caboodle's F9 emptied it), from the user variable ANTHROPIC_API_KEY, and never printed. Only
 # counts, field names and column letters are written out, and any line holding a quote or a key is withheld.
 param(
     [switch]$Confirm,
@@ -68,8 +69,9 @@ $filter = switch ($Check) {
 $json = Get-Content -Raw (Join-Path $Worktree 'caboodle\src\Hosts\API\appsettings.Development.json')
 if (-not $free) {
     $match = [regex]::Match($json, '"IntelligenceSettings"\s*:\s*\{.*?"ClaudeApiKey"\s*:\s*"([^"]+)"', 'Singleline')
-    if (-not $match.Success) { throw 'IntelligenceSettings:ClaudeApiKey not found.' }
-    $env:IMPORT_WIZARD_LIVE_AI_KEY = $match.Groups[1].Value
+    $key = if ($match.Success) { $match.Groups[1].Value } else { [Environment]::GetEnvironmentVariable('ANTHROPIC_API_KEY', 'User') }
+    if (-not $key) { throw 'No Claude key: IntelligenceSettings:ClaudeApiKey is empty and the user variable ANTHROPIC_API_KEY is not set.' }
+    $env:IMPORT_WIZARD_LIVE_AI_KEY = $key
 }
 if ($DryRun) { $env:IMPORT_WIZARD_REAL_DRY_RUN = '1' }
 if ($PromotionsFile) { $env:IMPORT_WIZARD_PROMOTIONS_FILE = (Resolve-Path -LiteralPath $PromotionsFile).Path; $env:IMPORT_WIZARD_SHEET_FILE = $env:IMPORT_WIZARD_PROMOTIONS_FILE }

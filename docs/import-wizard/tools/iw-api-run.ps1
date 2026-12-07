@@ -26,6 +26,8 @@ foreach ($name in @('IntelligenceSettings__ReadOnlyConnectionString', 'Intellige
     $value = [Environment]::GetEnvironmentVariable($name, 'User')
     if ($value) { [Environment]::SetEnvironmentVariable($name, [regex]::Replace($value, 'Database=[^;]+', "Database=$Target"), 'Process') }
 }
+# Since Ask Caboodle's F9 the committed ClaudeApiKey is empty; the API then takes the user variable ANTHROPIC_API_KEY (never printed).
+if (-not $env:ANTHROPIC_API_KEY) { $env:ANTHROPIC_API_KEY = [Environment]::GetEnvironmentVariable('ANTHROPIC_API_KEY', 'User') }
 
 $log = Join-Path $env:TEMP 'iw-api-run.log'
 Write-Host "API on http://localhost:$Port against $Target (log: $log); stop the process to end it."
