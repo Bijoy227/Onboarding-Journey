@@ -643,6 +643,24 @@ Order: R1 → R2a → R2b → R3a → R3b → R4 → R5a → R5b → R5c → R6,
 
 ### R5b — web: the cards and export · M
 
+**As built (2026-12-09, committed web `27420232`, not pushed):**
+
+- **Where:** below the trend (or the period comparison), in the page's order: Sales by Product, Sales by Retailer / Banner, Sales by Region, Sales by Store, Sales by State, Sales by Category, Sales Details. `RetailSalesCards.tsx`; definitions and rules in `retailSalesCards.helpers.ts`; one route call (`getCard`) and hook (`useRetailSalesCard`).
+- **Each card** asks its own route with the page's filter and its own page and sort. Sorting and paging are on the server (10 a page), and a new sort or a new filter goes back to page 1. Opening sort: Net Sales, highest first; Sales Details: newest period first.
+- **Grouped cards (six):**
+  - The card's own columns first (Product: UPC, description, brand, category; Retailer / Banner; Region; Store: retailer, store #, store, city, state; State; Category: department, category, subcategory).
+  - Then the figures: Net Sales (last year under it), Net vs LY, Gross Sales, Returns, Units (last year under it), Units vs LY, Cases, Avg Retail Price, TDP, $ / Store / Week, % $ on Promo, and Status ("New" green, "Not selling" amber).
+  - Only the figures the files in view give are shown, read off the view's totals, so every card and every page has the same columns. A "vs LY" column needs both years; Status needs last year.
+  - Sales by Store and State: with no store-level rows, the empty card shows the server's note ("No stores to show" and why).
+- **Sales Details:** a page of the saved rows: Provider, Period, Level and $ Sales and Quantity (with "units" or "cases") always, then every other saved column with a value on the page, in the export's order. Money in cents, in the row's currency.
+- **Export (type 200):** each card's Export offers All data, Filtered data and Current page, as the Distributor Sales cards do.
+  - One job for the page, with its progress at the top; starting an export from a card further down scrolls the progress into view.
+  - `filtersJson` is the card's request plus `card`. Every choice keeps the card, the sort and the view (mode, running total, currency): a running total can't be exported without it. All data drops the dates and the filters ("Every saved week and month…" or "The whole running total…"); Filtered data keeps them; both send every line. Current page sends the card's page.
+  - Filtered data is offered when the dates or a filter narrow the view.
+  - No Export without the Export action; none can start while a job runs.
+  - `ExportModuleTypeEnum.RetailSalesCard = 200`.
+- **Checks:** source type check and ESLint clean (0 errors). Tests: cards 13 (new), page 14 (4 new for the cards and the export). Full web suite: 7,840 passed, 3 skipped, 5 failed (the same three suites that fail on the base commit). Not run in a browser: that is R6.
+
 ### R5c — web: the wizard screens · M
 
 - **Entry:** the wizard entry and the provider choice.
