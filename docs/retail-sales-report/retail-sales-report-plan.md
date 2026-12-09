@@ -459,6 +459,64 @@ Order: R1 → R2a → R2b → R3a → R3b → R4 → R5a → R5b → R5c → R6,
 - **Rules:** the figure rules and the last-year rule.
 - **Tests check the WFM figures:** Net $1,935,927.09, last year $1,811,266.68, TDP 4,362, $/S/W $44.38.
 
+**As built (2026-12-09, committed BE `3ffcbf7ed`, not pushed):**
+
+- **Routes:** `RetailSalesReportsController` (`api/v1/retailsalesreports`), POST `periods`, `filter-data`, `summary` and `trend`. Each needs `RequireModule("retail-sales-report", View)` with the brand header, as the DSR's routes do.
+- **Payload** (`RetailSalesReportPayload`):
+  - the mode (`ByDate` = 5, `RunningTotal` = 10), `FromDate`/`ToDate`, or the running total (`DataSourceId`, `Weeks`, `End`);
+  - `Currency`;
+  - the filters: `DataSourceIds`, `Retailers`, `Banners`, `Channels`, `Regions`, `States`, `Cities`, `Stores`, `Departments`, `Categories`, `SubCategories`, `Brands`, `Products` (UPC keys). Each is "any of"; the filters combine with "and".
+  - By date takes the single periods that **end** within the dates. A running total is never in a by-date sum.
+  - Refused: a running-total request without its choice, dates out of order, a currency that isn't 3 letters.
+- **One SQL builder** (`RetailSalesReportSql`):
+  - the filters, as parameters only; filter-data leaves out the filter it lists;
+  - the mode's periods;
+  - one sums query, giving per group and provider this year's sums, Caboodle's own rows for last year, and the file's last-year columns. R3b's cards reuse it with their own grouping.
+- **The rules are in C#, not SQL** (`RetailSalesFigures`):
+  - **TDP:** each provider's store-weeks ÷ the weeks its periods in view count as, added over providers. A running total's is as uploaded.
+  - **A row's distribution points:** its stores selling; else the file's TDP; else, for a store-level row, 1 when it sold.
+  - **$ / store / week, ARP and % on promo:** as §4.5.
+  - Units and cases are kept apart, and figures are rounded to 2 places.
+- **Last year** (`RetailSalesReportScope`), per provider and period in view:
+  - **The brand's own rows come first,** when it has saved the same period a year earlier: weeks and running totals 52 weeks earlier, a month the same month, a date range the same dates.
+  - **Otherwise the file's own last-year columns.**
+  - **Where Caboodle has the period,** a group with no rows then sold nothing: 0, so it shows New. Otherwise it has no figure ("—").
+  - **Only the mode and the provider filter decide the periods in view,** so a product that sold last year and not now still shows as Not selling.
+- **Currency (RS-7):** the one asked for; else USD when the rows in view have it; else their first. One currency at a time.
+- **`periods`** answers:
+  - providers, with their levels, period types, span and rows;
+  - the single periods' span, and the dates the page opens on;
+  - running totals, newest first, each labelled, e.g. "52 weeks ending 17 May 2026 · Sprouts portal";
+  - currencies, USD first, and the default mode (RS-11).
+  - **One change from the plan:** the page opens on the DSR page's rolling 12 months. When no single period ends in them, it opens on the 12 months up to the latest period's month, so it doesn't open empty.
+- **`filter-data`** answers one filter's options, under the other filters, the mode's periods and the currency:
+  - providers by name;
+  - stores from store-level rows only: "name #number — city, state (retailer)";
+  - products as "description (UPC)", described as the newest upload describes them.
+- **`summary`** answers:
+  - **the cards with data:** Net Sales (with Gross Sales and Returns), Units, Cases, Avg Retail Price, TDP, $ / Store / Week, % $ on Promo. Each comes with last year, the difference and the % change.
+  - **where last year comes from;**
+  - **the "what's in view" line** for each provider: "{provider} · weekly · by region · 26 Jul – 27 Sep 2026 · last year from the file".
+  - Filters that leave no rows show Net Sales $0, not an empty page.
+- **`trend`** answers one point per period in view, with every figure for this year and last year. A week with no rows under the filters shows $0.
+- **Tests:**
+  - **New:**
+    - `RetailSalesFiguresTests`;
+    - `RetailSalesReportTests`: the SQL builder, the four routes on mocked answers, and the validators;
+    - `RetailPeriodTests`: last year's period and the week count.
+  - **`ActiveBrandHandlersTests`** now covers the report's four handlers (73 in all): each asks the access engine for the brand before it reads anything.
+  - **The database test,** `RetailSalesReportDatabaseTests` on `caboodle_iw`, imports the WFM file for a test brand and a test portal, then runs the real routes. Results:
+    - 1,271 rows;
+    - net $1,935,927.09; last year $1,811,266.68, from the file;
+    - TDP 4,362, last year 4,034.10 (the plan's 4,034 was rounded); $/S/W $44.38;
+    - 10 trend points, adding up to the totals;
+    - options: 1 provider, 11 regions, 23 UPCs, 2 brands, no stores;
+    - the BUBBIES brand alone: $189.81.
+  - **The same file moved a year earlier,** imported too: last year becomes $1,935,927.09, from Caboodle's data, and TDP doesn't change.
+  - Everything the test writes is removed afterwards. It runs with `iw-dbtests.ps1 -Project DataHub.Application.Test -Filter FullyQualifiedName~DataHub.Application.Test.RetailSales` and `RETAIL_SALES_SAMPLES` set. The R2b test's file and import helpers are now shared.
+  - **Full suite:** 12,983 passed, 21 skipped, none failed (R2b: 12,944).
+- **Not measured yet:** speed on a large store-level history.
+
 ### R3b — BE: cards and export · M
 
 - **The cards:** the seven cards, period comparison, saved periods and delete.
