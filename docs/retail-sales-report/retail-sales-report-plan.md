@@ -579,6 +579,38 @@ Order: R1 → R2a → R2b → R3a → R3b → R4 → R5a → R5b → R5c → R6,
 - **Data Sources:** the form and the list.
 - **Wizard:** the settings entry and the labels.
 
+**As built (2026-12-09, committed admin `b7a3786` and BE `feafb95da`, not pushed):**
+
+- **Data Sources** (Data Mapping → Data Sources):
+  - **The form:** Kind is chosen first, Distributor or Retailer portal.
+    - A retailer portal gets CRM retailer (searchable, optional), Quantity in the files, Currency (USD or CAD) and Active.
+    - A distributor keeps CRM distributor, Quantity and Active.
+    - The kind is fixed for KeHE and UNFI and once a source has data ("… has sales data, so its kind can't change").
+    - The help under each field follows the kind; the server's refusals land on their fields.
+  - **The list:** a kind tag on each source, and a filter: All, Distributors, Retailer portals, with counts.
+    - The line under the name gives the unit, the currency for a portal, and the CRM retailer or distributor.
+    - A portal with saved sales can't be deleted: "… has retail sales saved. Deactivate it instead."
+  - The page's wording and the menu hint name both kinds: "Distributors and retailer portals brands load sales from".
+- **Import Wizard Settings:** nothing to change. The settings list comes from the server, so Retail Sales Records already shows with its switch and under "Open to brands" ("Brand pages only"), off until switched on.
+- **Import Wizard** (platform admins):
+  - **New import:** Retail Sales Records is one card; the retailer portal is picked inside it, under "Retailer portal".
+    - For **a brand** it imports; for **all brands** it maps the file and saves the portal's recipe only.
+    - When the brand hasn't the module, the note names the Retail Sales Report.
+  - **Preview:** a Retail sales panel:
+    - the brand, the portal and the periods' summary, with each period and its rows (8 shown, then "and N more");
+    - the file's totals in the portal's currency: $ sales, units (or cases), gross, returns, and last year's $ and units, "to check against the portal";
+    - the replace line and its tick ("Replace the 1,271 saved rows"); Import waits for it. Otherwise: "No … rows are saved for … these periods yet, so nothing is replaced."
+    - Overlaps of another shape (RS-2), brands and check digits come as the preview's problems and notes, as the server writes them.
+  - **Importing and results:** the job saves every row in one go, so there is no progress bar. Results show Sent, Saved and Replaced, with the server's summary; the import drawer says the same in a line.
+  - **Recipe:** a field's hint lists the headers portals print for it ("Portals call it Net Sales, …").
+- **Brand Data Cleanup:** "Retail Sales Records" in a "Retailer portals" group, with its hint (the brand's rows from every portal, then the uploads).
+- **Module catalog:** nothing in admin. The server's catalog has had Retail Sales Report since R1.
+- **One BE change:** the wizard's targets list gives each portal's Retail Sales Records entry a `group` (the import, with the portal as the choice), as Distributor Sales Records' entries have. The admin's dialog shows one card from it, and the web's will in R5c. BE `docs/ImportWizard-FE.md` gains a Retail Sales Records section: the entry, fields, `preview.retailSales`, confirm with `replace`, and `import.retailSales`.
+- **Checks:**
+  - admin: `tsc` and ESLint clean (the admin app has no tests);
+  - BE: `RetailSalesPreviewTests` checks the group; Import Wizard tests 1,259 passed; full suite 13,005 passed, 21 skipped, none failed (the same count as R3b: the new check is in an existing test).
+  - Not run in a browser: that is R6.
+
 ### R5a — web: the page · L
 
 - **The page:** shell, period bar, what's-in-view line, summary cards and trend.
