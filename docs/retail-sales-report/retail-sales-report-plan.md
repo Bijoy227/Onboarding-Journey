@@ -831,9 +831,82 @@ The owner approved every recommendation on 2026-12-09: RS6-1 to RS6-5 as propose
   - **One trap for later checks:** `iw-api-run.ps1` runs the last build (`dotnet run --no-build`). Build `caboodle/src/Hosts/API/API.csproj` before restarting it, or the API serves the old code.
   - `tools/rs-r6-exports.ps1` (read only) lists the newest card exports with their row counts and file sizes.
 - **Found during the follow-up (not fixed; waiting for the owner):**
-  - **RS6-7 (web and admin, the wizard's preview footer) The reason Import is greyed out never shows.** The footer puts it in a tooltip around a Popconfirm around the disabled button, and a disabled button gets no hover. It was there before R4 and R5c. Seen on the all-brands preview, where the reason is "For all brands the recipe is saved and nothing is imported." *Proposal: wrap the button in a `span` so the tooltip has something to hover (antd's own advice for disabled buttons), in both apps; small.*
+  - **RS6-7 (web and admin, the wizard's preview footer) The reason Import is greyed out never shows.** Fixed on 2026-12-10; see the next section. The footer puts it in a tooltip around a Popconfirm around the disabled button, and a disabled button gets no hover. It was there before R4 and R5c. Seen on the all-brands preview, where the reason is "For all brands the recipe is saved and nothing is imported." *Proposal: wrap the button in a `span` so the tooltip has something to hover (antd's own advice for disabled buttons), in both apps; small.*
   - The export's titles are its own fuller names ("Net Sales", "Product Class") where the screen has short ones ("$ Sales", "Class"). That was R3b's choice, and it is left as it is.
 - **Left on `caboodle_iw` (as well as R6's list):** three more card exports (Sales by Product twice, Sales Details once), and the admin's all-brands session previewed again.
+
+### RS6-7, the cleanup, and form help behind info icons · S, $0
+
+The owner asked on 2026-12-10: "fix RS6-7, then run the cleanup. Also in admin Data Sources creation process have too much text. Keep them in the information icon and make the UI looks and feels better. If this sort of situation ever happens in somewhere else then fix them too."
+
+**As built (2026-12-10):**
+
+| Piece | Admin | Web |
+|---|---|---|
+| RS6-7 | `987fd21` | `93690439` |
+| Data Sources form | `d850615` | — |
+| Help behind info icons, every form | `48e45c0` | `42d8bacc` |
+
+- **RS6-7: a greyed-out button's reason now shows on hover.**
+  - A new `DisabledReasonTooltip` in both apps (admin `sharedComponents`, web `shared-components`).
+    - It hangs the tooltip on a `span` around the button.
+    - While the button is disabled, the span shows a not-allowed cursor and lets the pointer through the button (`[&_.ant-btn]:pointer-events-none`), so the hover reaches the span. This works through a Popconfirm too.
+  - Used for every disabled button whose reason sat in a tooltip nobody could open:
+    - both apps: the wizard's Import, Preview, Ask Claude, and the table and calendar settings;
+    - admin only: the wizard's settings Save, Store Cleanup's Undo, and Module Configuration's Select all / Deselect all.
+  - Test: `DisabledReasonTooltip.test.tsx` (web).
+  - Checked in Chrome: on the admin's all-brands preview, hovering Import shows "For all brands the recipe is saved and nothing is imported."
+- **The cleanup:**
+  - `tools/rs-r6-cleanup.ps1` ran on `caboodle_iw`. The five settings values are back, and the module assignments it added are gone. `rs-r6-check.ps1` confirms both.
+  - As the script intends, the run's data stays: the portal, the recipe, the imports and their rows, the exports. Delete them in Saved data or Brand Data Cleanup if wanted.
+- **The Data Sources form (admin):**
+  - The help under the fields moved into info icons beside the labels (`FieldLabel`).
+  - Kind is two tiles, shown only when adding: Distributor ("Matched like KeHE and UNFI") and Retailer portal ("Into the Retail Sales Report").
+  - What can't change sits in a locked strip at the top:
+    - a built-in source (KeHE, UNFI) shows its kind, quantity and "Always active";
+    - a source with sales says "Fixed once it has sales".
+  - Quantity and Currency share a row. Active is a bordered row with its switch.
+  - The page header keeps one line. Its second sentence moved into "How their sales come in".
+  - The dialog is shorter: 968 → 587 px when adding a portal. KeHE's edit is 426 px and WFM's 582 px.
+  - Checked in Chrome:
+    - saves send the same payloads as before (KeHE: kind 5, quantity unit 5, active; WFM: kind 10, its CRM retailer, USD);
+    - an empty name still says "Enter the data source's name.";
+    - KeHE's disabled Delete still shows its reason.
+- **The same fix everywhere else.**
+  - **The rule applied:**
+    - Static guidance goes behind the label's info icon.
+    - A note that depends on what is chosen, and changes what the person must do, stays visible and short.
+    - Validation messages stay where they are.
+    - "Leave empty for …" becomes the box's placeholder ("No lowest", "Today", "Choose an audience first").
+    - An optional field says "(optional)" in its label (a new `optional` on `FieldLabel`), not "Optional." in a help line.
+  - **Admin, 29 forms:**
+    - members and access: Invite a member, Change role, Approve access request, Add to organization;
+    - platform: Invite staff, Staff role, Add module, Edit setting definition, Set for organizations;
+    - organizations: Add domain and its join settings, Edit organization, Approve or Reject organization request;
+    - CRM: Banner SKU, Banner, Category, Contact, Credential, Distributor, Sub-distributor, Price list, Product spec, Retailer, Retailer region;
+    - others: Brand Report status option, Task status, the Audit log and Organization requests filters.
+    - `BrandScopeSelect` (the Brand field on every brand-scoped CRM form) now puts "The record is created under this brand." behind its icon.
+    - Invite a member and Add to organization show the organization's type as a tag beside the label, in place of a help line. Their pickers tag each option Brand or Brokerage.
+    - The Store List's Create store keeps one intro line; the rules moved into "How it's created".
+  - **Web, 7 forms:** Add domain and its join settings, Invite member, Approve request, Role editor, Project, Profile.
+    - The web app had no `FieldLabel`. It now has one with the same API, and a test (`FieldLabel.test.tsx`).
+  - **Left visible on purpose:**
+    - Invite a member: "Must be on one of this organization's domains." (only when the organization takes matching domains only);
+    - Approve access request: the role their email domain suggests;
+    - a task status's group meaning; the task's locked assignee; the profile's password strength; the staff sign-up's password rule; today's Claude import count.
+  - **Not touched:**
+    - confirmation dialogs, which must be read before acting;
+    - the descriptions of the Data Hub maintenance tools;
+    - forms that already used antd's `tooltip` (Add organization, Connect brand, the Organizations filter).
+  - **Know this for tests:** the info button sits inside the `<label>`, so jsdom counts it as a second control with the label's name. Web tests query such a field with `getByLabelText("Domain", { selector: "input" })`. `DomainsPanel.test.tsx` now opens the icon to find the domain rule.
+  - **Checks:**
+    - ESLint and the source type check are clean in both apps.
+    - Web, the touched suites on their own: the company, pipeline, onboarding and profile tests and the new `FieldLabel.test.tsx` all passed (`DomainsPanel` 31 of 31).
+    - Web, the full suite: the three suites that fail on the base commit failed again (rich text editor styles, the Trade Spend filter bar's styles, bare workspace links). Eight more failed while the machine was loaded (the browser was open and both dev servers were running), including three `DomainsPanel` tests that pass on their own. A quieter re-run of those eight was stopped on the owner's word; run it before release.
+    - Checked in Chrome (admin):
+      - Invite a member: four labels with icons; "Brokerage" beside Organization once chosen; Brands "(optional)"; one visible line for a matching-domains organization;
+      - Add module, Invite staff, Add domain and Add banner SKU each show their help in the popover and no help lines.
+    - The web forms were not checked in Chrome; the page stayed on its loading skeleton while the full suite ran.
 
 ## 10. Proposals to approve (recommendation first)
 
