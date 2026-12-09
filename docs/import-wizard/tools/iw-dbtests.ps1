@@ -26,6 +26,9 @@
 # tagged distribution center, its lines removed afterwards (counts only).
 # -Filter DistributorSalesDatabaseTests counts what a Distributor Sales Records import replaces (P19a) on the real tables (read only, counts only).
 # -Filter RetailSalesDatabaseTests writes a retailer portal, an upload and a row in a rolled-back transaction (Retail Sales Report R1), and reads them back as the wizard preview's saved periods (R2a).
+# -Project DataHub.Application.Test -Filter FullyQualifiedName~DataHub.Application.Test.RetailSales also imports the WFM sample twice
+# through the wizard's preview and the real job (R2b), for a test brand and a test portal, all removed afterwards; set
+# RETAIL_SALES_SAMPLES to the Sample Files folder first.
 # Lines holding a quote are withheld: messages can name brands or accounts.
 param(
     [string]$Worktree = 'D:\Fork\Caboodle BE Repository\caboodle.backend-import-wizard',

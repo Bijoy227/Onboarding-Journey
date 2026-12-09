@@ -406,6 +406,52 @@ Order: R1 → R2a → R2b → R3a → R3b → R4 → R5a → R5b → R5c → R6,
 - **Wizard paths:** the platform recipe per provider, and P20's path.
 - **A database test on `caboodle_iw`:** the real job, the WFM file, a test brand; importing twice gives no double rows; then cleanup. Unlike the DSR job, this one writes only its own tables, so a real test is safe.
 
+**As built (2026-12-09, committed BE `3af7c28b1`, not pushed):**
+
+- **Confirm** (on a brand's pages; at platform level the import is only mapped, as before):
+  - the retailer portal must still be on the list, or the import is refused ("That retailer portal isn't on the list …");
+  - the saved periods are read again:
+    - a saved period of another shape that overlaps the file's refuses the import (RS-2), tick or not;
+    - rows saved for exactly the file's periods need the tick: "This replaces 1,204 rows saved for week ending 26 Jul 2026, Whole Foods Market portal. Tick "Replace the 1,204 saved rows" to import." (`ReplaceSaved`, as for DSR).
+  - An import job (module type `RetailSalesFileUpload`) holding the wizard's file is queued for the new `IRetailSalesImportJob`, with the brand, the portal, the session and the person's file name.
+- **The job** (`RetailSalesImportJob`, DataUpload):
+  - reads the wizard's file;
+  - builds the rows (`RetailSalesRows`):
+    - the period read back from the wizard's text;
+    - the level (store, region, whole retailer), by the same rule the preview uses;
+    - the UPC key with the file's check-digit vote, the raw code kept;
+    - the provider's retailer, currency and unit; a blank Retailer takes the CRM retailer's name.
+  - A row the job can't read fails the job and nothing is saved ("The file to import isn't the one the preview checked …"). It can only happen if the file changed after the preview.
+  - A job that already ended isn't run again.
+- **Saving** (`RetailSalesStore`, on the main database), in one transaction:
+  - imports of one brand's provider take turns (a lock per brand and provider);
+  - the saved periods are read again, and an overlap of another shape fails the job: "Nothing was saved: … Delete them in the report's Saved data first, or upload the file in the same shape.";
+  - the rows of exactly the file's periods are deleted, whatever their level;
+  - then the upload is inserted, then its rows in batches of 5,000.
+  - The upload records the rows saved and the rows replaced.
+  - **One choice to know:** an earlier upload whose rows were all replaced stays, as the record of that import. Saved data (R3b) works from the rows.
+- **Results:** the import's results gain `RetailSales` (upload, rows saved, rows replaced) and the summary "Retail Sales Records (Whole Foods Market portal): 1,271 rows saved for 10 weeks · week ending 26 Jul – 27 Sep 2026 · by region; 1,271 saved rows replaced."
+- **The provider's recipe:** platform admins can open Retail Sales Records to map a portal's file and save it as that portal's recipe, as for another distributor's DSR. Brands' imports find it by the portal. The saved-recipe code already worked per source, so only the access rule changed (`ImportTargetSources`).
+- **P20:** Retail Sales Records joins the imports a platform admin can make for a Brand company (`ImportWizardForOrganization.TargetKeys`).
+- **Shared wording:** `RetailSalesWords` (DataUpload) writes period labels, counts and the overlap message for the preview and the job, and later the report.
+- **Where the code sits** (the plan said "in DataUpload"):
+  - the job, the row builder and the store's interface are in DataUpload;
+  - the store itself is in Shared.Infrastructure, beside the main database context it writes with.
+- **Tests:**
+  - **New:**
+    - `RetailSalesRowsTests` and `RetailSalesImportJobTests` (DataUpload);
+    - `RetailSalesConfirmTests`: queueing, the tick, RS-2 at confirm, portal gone, platform level, results;
+    - access and P20 cases;
+    - `RetailSalesImportDatabaseTests`.
+  - **The database test, on `caboodle_iw`:**
+    - runs the WFM file through the wizard's preview, then the real job and store, twice, for a test brand and a test portal;
+    - result: 1,271 rows saved, then 1,271 saved replacing 1,271;
+    - the brand holds 1,271 rows, $1,935,927.09, 23 UPCs (all with a valid check digit), 10 weeks;
+    - everything it wrote is removed afterwards.
+    - It needs `RETAIL_SALES_SAMPLES` as well as the connection: `iw-dbtests.ps1 -Project DataHub.Application.Test -Filter FullyQualifiedName~DataHub.Application.Test.RetailSales`.
+    - It caught one bug, now fixed: the upload was saved before the replaced count was known, so it recorded 0.
+  - **Full suite:** 12,944 passed, 21 skipped, none failed (R2a: 12,925).
+
 ### R3a — BE: report core · M
 
 - **Payload and filter SQL**, from one builder as for DSR.
