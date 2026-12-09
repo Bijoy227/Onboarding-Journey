@@ -299,7 +299,7 @@ The sample UI shows it with the WFM file's real figures. Route `[brandID]/(data 
 
 ## 9. Packages
 
-Order: R1 → R2a → R2b → R3a → R3b → R4 → R5a → R5b → R5c → R6, one small commit each, with the docs updated after each.
+Order: R1 → R2a → R2b → R3a → R3b → R4 → R5a → R5b → R5c → R6 → R6 follow-up, one small commit each, with the docs updated after each.
 
 ### R1 — BE: data and providers · M
 
@@ -769,7 +769,7 @@ Order: R1 → R2a → R2b → R3a → R3b → R4 → R5a → R5b → R5c → R6,
   - **The menu:** All data ("Every saved week and month, ignoring the dates and the filters."), Filtered data, Current page.
   - **All data:** the export job (type 200) wrote 23 of 23 rows, `retail-sales_all_2026-12-09.csv`, 3.3 KB, and Download fetched it.
   - **The file:** 23 rows, 20 columns. Its totals equal the database's: net $1,686,619.44, last year $1,562,180.83, units 228,624, last year 244,387. Status carries New as on the screen.
-- **Findings, for an R6 follow-up (not fixed; waiting for the owner):**
+- **Findings, for an R6 follow-up (all six fixed 2026-12-10; see "R6 follow-up" below):**
   - **RS6-1 (web, R5a) The page answers 500 on the server render:** "window is not defined" from `AppEChart`, through `RetailSalesTrend`. The browser then renders it, so it works, but each opening logs an error and the dev overlay counts an issue. It is the same as L51 on the Distributor Sales Report. *Fix: load the trend and the period comparison with `next/dynamic` and `ssr: false`.*
   - **RS6-2 (web, R5a) Saved data shows the save time in UTC as if it were local:** the API sends `savedOn` as `2026-12-09T17:49:43.251657` (UTC, no `Z`) and the drawer shows 5:49 PM; the machine's clock read 11:49 PM (UTC+6). *Fix: read it as UTC, as the wizard's `formatRelativeUtc` does.*
   - **RS6-3 (web, R5a) The five summary cards wrap 4 + 1 at 1,500 px:** $ / Store / Week sits alone on a second row. *Fix: five across on wide screens.*
@@ -787,6 +787,53 @@ Order: R1 → R2a → R2b → R3a → R3b → R4 → R5a → R5b → R5c → R6,
   - three sessions (the admin's at Ready, the brand's two completed);
   - Rise & Puff's 1,154 retail rows and two uploads;
   - the export job.
+
+### R6 follow-up — RS6-1 to RS6-6 · S, $0 (Claude off)
+
+The owner approved every recommendation on 2026-12-09: RS6-1 to RS6-5 as proposed, and RS6-6 as "export what the screen shows".
+
+**As built (2026-12-10): web `550b6392`, admin `1a1cc61`, BE `6f61bbacf`.**
+
+- **Web (RS6-1 to RS6-4):**
+  - **RS6-1:** the trend's chart (`AppEChart`) loads with `next/dynamic` and `ssr: false`, with a 320 px placeholder while it loads. The period comparison is a table, so it needed nothing. The page's document now answers 200.
+  - **RS6-2:** Saved data reads `savedOn` with the app's `parseServerUtc` (CS-1877). 17:49 UTC now shows as 11:49 PM on a UTC+6 machine.
+  - **RS6-3:** on wide screens (1,280 px and up) the summary row takes as many columns as there are cards. Five sit in one row; six make two rows of three; more than six wrap by four. Narrower screens are unchanged.
+  - **RS6-4:** TDP always shows one decimal, on the summary card and in the card tables ("4,347.1" against "4,022.0").
+  - **Tests:** the trend's lazy load, the grid's columns, the save time in UTC, TDP's decimal. The retail suites: 61 tests, all passed. ESLint and the source type check are clean.
+- **Admin (RS6-5):**
+  - A preview for all brands leaves out the replace line and its tick, since only the recipe is saved. The footer's reason reads "For all brands the recipe is saved and nothing is imported."
+  - Distributor Sales Records' panel had the same line, so it got the same fix.
+  - ESLint and `tsc` are clean.
+- **BE (RS6-6, and one wording fix):**
+  - **Grouped cards:** the export picks the figure columns over every line of the card, before paging, with the page's rule (`shownFigureColumns`):
+    - a figure's column when either year has the figure;
+    - its LY column when last year has it;
+    - its % Chg when both years have it;
+    - Status when last year has any figure.
+    - A card with no lines keeps every column, so its header-only file still names them.
+    - The screen applies the rule to the view's totals, the export to the card's own lines. They agree except on a card that reads fewer rows than the view (Store and State read store-level rows only); there the export leaves out a figure the card's rows don't give.
+  - **Sales Details:**
+    - Always: Provider, Period, Level, Currency, Quantity Unit, Net Sales and Quantity.
+    - The other 40 saved columns only when a row has a value in them.
+    - For All data and Filtered data, one SQL query over every row under the filters works this out. The file's header is written from the first batch of 10,000, so every batch must carry the same columns.
+    - For Current page, it is worked out over the page, as on screen.
+  - **The brands note** in the wizard's preview now reads "… An import keeps every row; the report's Brand filter separates them." It used to say "All rows are imported", which is wrong in an all-brands preview, where nothing is imported.
+  - **FE contract** `docs/RetailSalesReport-FE.md` §9 updated.
+  - **Tests:**
+    - Three new unit tests: a grouped card's columns with and without last year and with no lines; Sales Details over the page and over every row; the optional columns against the SQL's list.
+    - The WFM database test on `caboodle_iw` now also checks two things: the region export has no Cases or % $ on Promo, and the SQL's columns equal those the 1,271 rows have a value in. The retail database and wizard tests all passed (42).
+    - Full suite: 13,008 passed, 21 skipped, 0 failed.
+- **Checked in Chrome (R6's setup, the same windows):**
+  - The report's document answers 200. Five cards in one row at 1,500 and 1,280 px. TDP "4,347.1" against "4,022.0". Saved data "9 Dec 2026, 11:49 PM".
+  - **Sales by Product → All data:** 23 rows, 17 columns (was 20); Cases, Cases LY and % $ on Promo are gone. The totals equal the database's: net $1,686,619.44, last year $1,562,180.83, units 228,624, last year 244,387.
+  - **Sales Details → All data:** 1,154 rows, 29 columns (was 47). These are the 27 the screen shows, in its order, plus Currency and Quantity Unit.
+  - **The admin's all-brands preview, run again:** no replace line, and the brands note in the new wording. A saved preview keeps its old note until the preview is run again.
+  - **One trap for later checks:** `iw-api-run.ps1` runs the last build (`dotnet run --no-build`). Build `caboodle/src/Hosts/API/API.csproj` before restarting it, or the API serves the old code.
+  - `tools/rs-r6-exports.ps1` (read only) lists the newest card exports with their row counts and file sizes.
+- **Found during the follow-up (not fixed; waiting for the owner):**
+  - **RS6-7 (web and admin, the wizard's preview footer) The reason Import is greyed out never shows.** The footer puts it in a tooltip around a Popconfirm around the disabled button, and a disabled button gets no hover. It was there before R4 and R5c. Seen on the all-brands preview, where the reason is "For all brands the recipe is saved and nothing is imported." *Proposal: wrap the button in a `span` so the tooltip has something to hover (antd's own advice for disabled buttons), in both apps; small.*
+  - The export's titles are its own fuller names ("Net Sales", "Product Class") where the screen has short ones ("$ Sales", "Class"). That was R3b's choice, and it is left as it is.
+- **Left on `caboodle_iw` (as well as R6's list):** three more card exports (Sales by Product twice, Sales Details once), and the admin's all-brands session previewed again.
 
 ## 10. Proposals to approve (recommendation first)
 
