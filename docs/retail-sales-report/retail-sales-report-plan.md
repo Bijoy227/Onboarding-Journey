@@ -674,6 +674,29 @@ Order: R1 → R2a → R2b → R3a → R3b → R4 → R5a → R5b → R5c → R6,
 - **Recipe step:** Period values.
 - **Preview and results:** the preview pieces (§5) and the results.
 
+**As built (2026-12-09, committed web `f66fb731`, not pushed):**
+
+- **The import is on:** `DataUpload.RetailSales` is in the web wizard's `SUPPORTED_TARGETS`, right after Distributor Sales Records, so the brand's new-import dialog offers it and the Retail Sales Report's Upload shows (when the person has Import on the report and in the wizard, and the wizard lists it for the brand). `isRetailSales` beside `isDistributorSales`.
+- **New import:**
+  - One entry, "Retail Sales Records", "A retailer portal's file", with a shopping-cart icon. The server lists it once per active portal; the dialog shows the portals as the choice inside it, under "Retailer portal".
+  - **A group's choice now shows even when the list has one** (as the admin's does), so a brand sees the portal its file goes in as: "Whole Foods Market portal is the only retailer portal on the list. Ask the Caboodle team to add another." This also applies to Distributor Sales Records if only one distributor were listed.
+  - The portals' files share their columns, so the wizard never suggests one. With two or more and none picked: "Pick the retailer portal the file is from."; a dropped file waits with "Which retailer portal is sprouts.csv from?" and an "Import as …" button per portal. The upload sends the portal (`dataSourceId`).
+  - The report's Upload (`?upload=DataUpload.RetailSales`) opens on the entry; with one portal it is picked already.
+- **Recipe:**
+  - A field's hint lists the headers portals print for it ("Portals call it Week Desc, Time Period, …"), and Period's hint says the forms it reads: a week (Week Ending 2026-07-26), weeks ending on a date (52 Weeks End 05/17/26), a month (July 2026) or a date range (2026-04-02 to 2026-07-16).
+  - **"Same for the whole file" on a field with allowed values is now a pick list**, as a fixed value already was, so Period Length for the whole file is picked from 1 week … 52 weeks, 1 month. It applies to any import's field with allowed values.
+  - **Period values:** after a preview, the recipe shows how the last preview read the file's periods: "The last preview read the file's periods as 10 weeks · week ending 26 Jul – 27 Sep 2026 · by region", with each period and its rows (8, then "and N more").
+- **Preview** (`RetailSalesPreview.tsx`, ported from the admin's R4 panel):
+  - the portal and the periods' summary, each period with its rows;
+  - the file's totals in the portal's currency, to the cent: $ Sales, Units (or Cases), Gross $ Sales, Returns, and last year's $ and units, "to check against the portal";
+  - the replace line and its tick ("Replace the 1,271 saved rows"); Import waits for it and confirms with `replace=true`. Otherwise "No Whole Foods Market portal rows are saved for these periods yet, so nothing is replaced."
+  - Overlaps of another shape (RS-2) come as the preview's problems, and the brands and check digits as its notes, as the server writes them.
+  - The confirm reads "Import 1,271 rows as Whole Foods Market portal sales?", with the replace sentence under it.
+- **Importing:** "Importing 1,271 rows", "The rows are saved in one go, replacing the saved rows of the file's periods." No progress bar: the job saves every row or none.
+- **Results:** Sent, Saved and Replaced, the server's summary (rows, periods, rows replaced), and a "Retail Sales Report" button when the import completed.
+- **Checked in Chrome:** the preview panel (replacing and nothing-replaced, cases) and the recipe's periods line, on a temporary page with sample figures (not committed). The dialog, recipe and results against the real server are R6.
+- **Checks:** ESLint and the source type check clean. Tests: `retailSales.test.tsx` 14 new (helpers and order, the dialog with one and two portals, the panel, the recipe's periods, the preview's tick and confirm, the results and the report link); wizard and Retail Sales suites 115 of 115. Full web suite: 7,826 passed, 3 skipped, 35 failed in 10 suites: the same three suites that fail on the base commit, and seven that ran long under load and pass alone (one, promotions rows, also passes on the base commit).
+
 ### R6 — browser run · S, $0 (Claude off)
 
 - **Setup:** local API on `caboodle_iw`, the owner signed in. The wizard on, Retail Sales Records switched on and open to brands, and the module on one test brand.
