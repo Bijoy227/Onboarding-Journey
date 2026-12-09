@@ -349,6 +349,55 @@ Order: R1 → R2a → R2b → R3a → R3b → R4 → R5a → R5b → R5c → R6,
 - **The preview:** periods, replace count, overlap refusal, totals and brands.
 - **Tests on the WFM file:** 1,271 rows and the totals in §2.
 
+**As built (2026-12-09, committed BE `59b2f0c87`, not pushed):**
+
+- **The target** `DataUpload.RetailSales`, "Retail Sales Records":
+  - brand scope, the DSR's wizard permission, brand permission `retail-sales-report` Import, off until switched on, as DSR;
+  - new handoff kind `RetailSalesJob = 40`, a brand-pages-only kind;
+  - fields named as Constance's template (RS-12), 44 of them; the file is read as `RetailSalesFileDTO` (one string per field) for the job's own file.
+- **The provider is chosen while importing:**
+  - the targets list shows "Retail Sales Records (<portal>)" once per active retailer portal;
+  - an upload must name an active portal ("That retailer portal isn't on the list you can import from …").
+- **Fields know a list of headers** (`ReportHeaders`, beside the one `ReportHeader` P19a added): WFM's and SPINS' headers, e.g. Net Sales, Unit Sales, Scan Code, Week Desc, Sale Scan Code Store Count, Net Sales LY.
+  - The name matcher, Claude's recipe prompt and the messy-file prompt all read them.
+  - **One change to the shared matcher:** a header with a % sign is compared only with names that have one, so "% Stores Selling" never takes Stores Selling's place.
+- **Period:**
+  - read into one written form the job reads: "1 week ending 2026-07-26", "52 weeks ending 2026-05-17", "2026-07", "2026-04-02 to 2026-07-16" (`RetailPeriod.Text` / `Parse`);
+  - the wizard reads the portals' forms: "Week Ending 2026-07-26 00:00:00" (WFM), "W/E 7/26/26", "1 Week End 07/26/26", "52 Weeks End 05/17/26", "Latest 4 Wks - W/E 10-05-26", "July 2026", "Jul-26", and ranges ("… to …", "… - …", "… through …");
+  - a 7-day range is a week; a whole calendar month is a month;
+  - a single date is refused: "Map the column as Period End instead, and give the file's Period Length."
+  - **Period End + Period Length** (1, 4, 12, 13, 24, 26 or 52 weeks, or 1 month) are combined into Period by a row rule.
+- **Row rules**, a new hook on the target (`RowRule`), run once every value has read:
+  - left out when every figure, last year's included, is blank or 0 (RS-3);
+  - rejected with the reason when the period is missing.
+  - A figure that isn't a number, or a period that can't be read, rejects the row before the rule runs.
+- **The preview** (`RetailSales` on the preview):
+  - **Periods and the summary:** "10 weeks · week ending 26 Jul – 27 Sep 2026 · by region", "52 weeks ending 17 May 2026 (running total)".
+  - **The replace line and its label:** "This replaces 1,204 rows saved for …, Whole Foods Market portal." The tick itself comes with confirm in R2b.
+  - **RS-2:** an overlap of another shape stops the import, naming the saved periods and their rows.
+  - **RS-13:**
+    - a provider with no retailer and no Retailer mapped stops the recipe (Field Retailer);
+    - rows with a blank Retailer stop the import.
+  - **Totals:** $ sales, units, gross, returns, last year's $ and units.
+  - **Brands:** "The file names 2 brands: BUBBIES MOCHI (1,267 rows) and BUBBIES (4 rows, $189.81). All rows are imported; the report's Brand filter separates them."
+  - **Notes:** the check-digit note, and "The rows name no region or store, so each is saved for the whole retailer."
+- **Confirm is refused for this target until R2b** adds the job (`CanSave` false).
+- **Measured (risk §11):** a synthetic store-level file (540 stores × 23 UPCs × 13 weeks, 161,460 rows, 11 MB) previewed in 4.4 s. The preview stays in the request.
+- **Tests:**
+  - **New:**
+    - `RetailSalesRecipeTests`: fields, periods, row rules, name matching;
+    - `RetailSalesPreviewTests`: periods, totals, brands, replace, RS-2, RS-13, portal choice;
+    - more `RetailPeriodTests`;
+    - an upload test (a portal must be named);
+    - `SavedPeriodsAsync` added to `RetailSalesDatabaseTests` (passed on `caboodle_iw`).
+  - **On the WFM file** (opt-in, `RETAIL_SALES_SAMPLES` = the Sample Files folder), all as §2 has them:
+    - 23 of 29 columns map by name, with no Claude;
+    - 1,271 rows kept, 0 left out, 0 rejected;
+    - $1,935,927.09, 270,389 units; last year $1,811,266.68, 293,994 units;
+    - gross $2,002,098.34, returns −$1,739.82;
+    - 10 weeks, rows per week 142 … 117.
+  - **Full suite:** 12,925 passed, 21 skipped (R1: 12,880).
+
 ### R2b — BE: the job · M
 
 - **The handoff** `RetailSalesJob`, and the job in DataUpload:

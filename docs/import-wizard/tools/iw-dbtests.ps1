@@ -25,7 +25,7 @@
 # -Project API.Test -Filter ImportWizardDistributorAplEndToEndTests runs a Distributor APL file (P17b) through Broker's APL importer on a
 # tagged distribution center, its lines removed afterwards (counts only).
 # -Filter DistributorSalesDatabaseTests counts what a Distributor Sales Records import replaces (P19a) on the real tables (read only, counts only).
-# -Filter RetailSalesDatabaseTests writes a retailer portal, an upload and a row in a rolled-back transaction (Retail Sales Report R1).
+# -Filter RetailSalesDatabaseTests writes a retailer portal, an upload and a row in a rolled-back transaction (Retail Sales Report R1), and reads them back as the wizard preview's saved periods (R2a).
 # Lines holding a quote are withheld: messages can name brands or accounts.
 param(
     [string]$Worktree = 'D:\Fork\Caboodle BE Repository\caboodle.backend-import-wizard',
