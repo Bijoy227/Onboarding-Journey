@@ -617,6 +617,30 @@ Order: R1 → R2a → R2b → R3a → R3b → R4 → R5a → R5b → R5c → R6,
 - **The drawers:** filter (with pins) and Saved data.
 - **Reports hub:** the tile.
 
+**As built (2026-12-09, committed web `9a1fa19a`, not pushed):**
+
+- **Route and access:** `[brandID]/(data upload)/retail-sales-report`, gated on the module `retail-sales-report` (new in `MODULE_SLUGS` and the route map), and listed in `next.config.js`'s brand route rewrites so a Brand company's short address works. Components in `components/data-upload/retail-sales-report/`; service `retailSalesReport.service.ts`, hooks `hooks/data-upload/retailSalesReport.ts`, shapes `models/retailSalesReport.interface.ts`.
+- **Reports hub:** a "Retail Sales Report" tile under Data Upload Reporting ("Sales from your retailer portals, against last year."), shown to whoever has the module.
+- **How the page opens:**
+  - The title band ("Retail Sales Report", Back to Reports) shows at once.
+  - The page waits for the saved (pinned) filters (key `retail-sales-report`), then for `periods`, so it asks for the report once, on the right view.
+  - Nothing saved (`hasData: false`): "No retail sales yet", with Upload when it can be offered; otherwise it says Retail Sales Records come in through the Import Wizard.
+- **Toolbar:** Upload, Saved data, Refresh, Filter (Filter shows as on when anything is narrowed). Refresh reloads every query of the page (their keys all start `get-retail-sales-`).
+- **Upload:** opens the Import Wizard with `?upload=DataUpload.RetailSales`. It shows only when the person has Import on the report and in the wizard, the wizard lists the import for the brand, **and this app's wizard screens take it**. That last part comes with R5c, so until then Upload stays hidden and the empty page shows the wording for "can't upload here".
+- **Period bar** (in the toolbar row):
+  - By date | Running total. A mode the brand's data doesn't have is disabled.
+  - By date: one date range, opening on the server's `defaultFrom`/`defaultTo` (the rolling 12 months), "Weeks and months that end in these dates".
+  - Running total: the saved running totals by their labels, newest first.
+- **What's in view:** one line per provider (the server's `text`), then the currency and where last year comes from (Caboodle, the file, both, or none).
+- **Summary cards:** the server's cards in its order, only those with data. Each shows the figure, then "↑ +6.9% · +$124,660 vs last year ($1,811,267)", or "Last year —". Net Sales adds "Gross … · Returns …". Totals in whole units, Avg Retail Price and $ / Store / Week in cents, % on Promo differences in points. No rows in view: "No sales in this view".
+- **Trend (By date):** this year (blue, solid) against last year (orange, dashed) by period, with a crosshair tooltip (the period, both years and the change). It switches between Net $, Units, ARP, TDP and $/S/W, offering only the measures the files give, and has a Table view of the same figures. The two colours were checked for colour-blind separation in light and dark; orange is under 3:1 on white, which is why the table view is there.
+- **Period comparison (Running total):** a table of every running total ending on the chosen date, shortest first, with each measure that has figures: this year, last year and the change. The chosen length is highlighted.
+- **Filter drawer:** Currency (only when the brand has more than one), then Provider, Retailer, Banner, Channel, Region, State, City, Store, Department, Category, Subcategory, Brand and Product. Options come from `filter-data` under the other filters, the period and the currency. Reset goes back to the opening view. The pins footer saves the mode, the dates, the running total, the currency and every facet; a pinned total or currency no longer saved falls back to the default.
+- **Saved data drawer:** per provider (rows, periods, currency), the saved periods: period, saved as, rows, $ sales, file, saved by and when. With Import, periods can be ticked and deleted, one provider at a time; the confirm names the rows ("Delete 127 rows saved for week ending 27 Sep 2026?", or "… for 2 periods?"). The server's message is the toast; then the period bar, the report and Saved data reload, and a view on a deleted running total moves to the newest one.
+- **Fira Sans, as an experiment (owner, 2026-12-09):** this page only is set in Fira Sans (`retailSalesFont.ts`, `next/font/google`). The page re-points the app's two font variables (`--font-ui`, `--font-display`) on its wrapper; the drawers, antd's popups and the chart take the same font explicitly, since they render outside the wrapper. The rest of the app keeps Inter and Montserrat. To drop it, delete `retailSalesFont.ts` and its uses; to keep it everywhere, move it to the root layout.
+- **Not in R5a:** the seven cards and Export (R5b); the wizard screens and Upload's last condition (R5c).
+- **Checks:** `tsc` (no errors in `src`; the only ones are in the generated `.next` route types) and ESLint clean (0 errors). New tests: helpers 19, service 7, page 10, parts 9 (45). Full web suite: 7,823 passed, 3 skipped, 5 failed; the 5 are three suites that fail on the base commit too (two CSS style checks and the bare-workspace-links check). Fira Sans was checked in a dev compile: the page builds and the font's CSS is in that page's own stylesheet only. Not run in a browser: that is R6.
+
 ### R5b — web: the cards and export · M
 
 ### R5c — web: the wizard screens · M
