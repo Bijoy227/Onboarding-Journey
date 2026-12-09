@@ -523,6 +523,57 @@ Order: R1 → R2a → R2b → R3a → R3b → R4 → R5a → R5b → R5c → R6,
 - **Export:** the card exporter.
 - **The FE contract** in BE `docs/RetailSalesReport-FE.md`.
 
+**As built (2026-12-09, committed BE `203e33429`, not pushed):**
+
+- **Routes** on `RetailSalesReportsController`:
+  - POST `by-product`, `by-retailer`, `by-region`, `by-store`, `by-state`, `by-category`, `details`, `period-comparison` and `saved-periods` need View;
+  - DELETE `saved-periods` needs Import.
+- **One request for all seven cards** (`GetRetailSalesCardRequest`): the payload with `Card`, `PageSize` (−1 for every line), `CurrentPage`, `SortKey` and `SortingOrder`. Each route sets the card.
+  - **One change from the plan:** not one request per card (`GetRetailSalesByProductRequest` and so on). The exporter reads the same request, with `card` in it, and the registry test needs an exporter's filter to be a route's request.
+- **The grouped cards** (`RetailSalesCards`):
+  - Each card groups R3a's sums query its own way: by UPC; by retailer and banner; by region; by store; by state; by department, category and subcategory.
+  - The figure and last-year rules apply per line, as for the summary, with a New or Not selling status.
+  - Lines are sorted and paged after the figures are worked out, since most sort keys are figures.
+    - Blanks sort last.
+    - Ties go by the line's key, so pages never overlap.
+    - An unknown sort key falls back to Net Sales, highest first.
+  - **Sales by Product** names each UPC as the newest upload does: description, brand and category.
+  - **Sales by Store and Sales by State** read store-level rows only. When the files in view have none, the card is empty with a note: "The files in view give no store-level rows, so there are no stores to show."
+- **Sales Details** pages the saved rows in SQL:
+  - every column, with the provider and the period's label;
+  - newest period first;
+  - sorted only by a fixed list of columns.
+- **Period comparison:** in running-total mode, the chosen provider's running totals that end on the chosen date, every length, shortest first. Each comes with last year and the % change.
+- **Saved data:** per provider, each saved period once, with:
+  - its levels, rows and $ sales;
+  - the upload that saved it: file, who and when.
+  - Providers are listed by name, periods newest first.
+- **Delete:**
+  - Each chosen period must be one that Saved data lists.
+  - The store takes the same lock as an import and deletes in one transaction.
+  - The answer reads, for example, "Deleted 284 rows saved for 2 periods."
+  - Upload history stays.
+- **Export:** `RetailSalesCardExporter`, module type `RetailSalesCardExport` (200), through `export/start`. Needs Export.
+  - The filters JSON is the card request.
+  - The file has the card's columns in the page's order.
+- **FE contract:** BE `docs/RetailSalesReport-FE.md` covers every route of R3a and R3b, the payload, the enums as numbers, the figures, the export body, and Saved data with delete.
+- **Tests:**
+  - **New:** `RetailSalesCardsTests`. It runs the cards on mocked answers and checks sorting and paging, Sales Details, the comparison, Saved data, the delete checks and the exporter.
+  - **`ActiveBrandHandlersTests`** covers 77 handlers now (4 more).
+  - **`ExporterRegistryTests`** checks that the new exporter is registered.
+  - **The database test** on `caboodle_iw` now also runs the cards, the export, running totals, Saved data and a delete on the WFM file. Results:
+    - Sales by Product: 23 lines. Retailer: 1. Region: 11. Category: 3. Each adds up to $1,935,927.09, with last year $1,811,266.68.
+    - Store and State: empty, with the note, because the file is by region.
+    - Sales Details: 1,271 rows, 25 on the first page.
+    - Region export: 11 rows, 17 columns.
+    - **The file again, as 4- and 12-week running totals:**
+      - the comparison shows both, $193,074.91 each (last year $171,255.38);
+      - By date still gives $1,935,927.09.
+    - **Saved data:** 40 periods, 5,084 rows.
+    - **Delete:** removing the week ending 26 Jul and its 4-week total deleted 284 rows. That left 38 periods and $1,742,852.18.
+  - **Full suite:** 13,005 passed, 21 skipped, none failed (R3a: 12,983).
+- **Not measured yet:** card speed on a large store-level history. Lines are sorted in memory.
+
 ### R4 — admin · S
 
 - **Data Sources:** the form and the list.
