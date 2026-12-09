@@ -661,6 +661,13 @@ Order: R1 → R2a → R2b → R3a → R3b → R4 → R5a → R5b → R5c → R6,
   - `ExportModuleTypeEnum.RetailSalesCard = 200`.
 - **Checks:** source type check and ESLint clean (0 errors). Tests: cards 13 (new), page 14 (4 new for the cards and the export). Full web suite: 7,840 passed, 3 skipped, 5 failed (the same three suites that fail on the base commit). Not run in a browser: that is R6.
 
+**Follow-up: card headers (2026-12-09, owner, committed web `804062e2`, not pushed):**
+
+- **The bug:** the font-preview screenshots showed card headers running into each other ("Net vs LY", "Gross Sales" and "Returns"; "TDP" and "$ / Store / Week"), over short values such as "—" and on the empty Store and State cards. It happened in both fonts. The shared table pins its header, and antd draws a pinned header as a table of its own whose columns take the body's widths, so a header wider than its column's values overlapped the next one.
+- **The fix:** every card column (the six grouped cards and Sales Details) gets `columnLayout(title)`: a `width` of at least its whole header (`columnWidth`: the title's letters, the sort carets and antd's 16px a side) and `whitespace-nowrap`. Under `scroll.x: "max-content"` the width is a floor; without nowrap antd wrapped "Sauerkraut 25 oz" to fit it, so each value stays on one line and a column still grows to its widest value. Cards wider than the page scroll sideways, as before.
+- **Sizes:** the letter widths fit the header type (12px, weight 600) in Inter, the wider of the page's two faces. Every card header was measured in Chrome in both fonts; the estimate covers each Inter width, tightest "Manufacturer" (80.4px measured, 80.5px estimated), plus 4px spare.
+- **Checks:** checked in Chrome in both fonts, with the empty cards, on a temporary preview page (not committed). ESLint and type check clean. Tests: cards 15 (2 new: every title the cards use is in the measured Inter table and gets at least that width plus carets and padding; every column gets its width and one-line values); the four Retail Sales suites pass, 57 of 57.
+
 ### R5c — web: the wizard screens · M
 
 - **Entry:** the wizard entry and the provider choice.
