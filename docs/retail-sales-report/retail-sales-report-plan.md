@@ -710,6 +710,84 @@ Order: R1 → R2a → R2b → R3a → R3b → R4 → R5a → R5b → R5c → R6,
   7. One card is exported.
 - **Scripts:** setup and cleanup, as for P19d.
 
+**As run (2026-12-09, $0, Claude off): all seven steps passed.** Six findings: four on the report page, one in the admin's preview, one for the owner about the export's columns (below). Nothing was changed in the code during the run.
+
+- **How it was run:**
+  - API from the worktree on `caboodle_iw` (port 5199, `iw-api-run.ps1`), web on 3000 (`--webpack`), admin on 3004.
+  - The owner signed in once per app; Claude then drove two Chrome windows through Chrome's debugging port (playwright-core in the session's scratchpad) and took a screenshot of each screen. A read-only watcher printed each step as it reached the database.
+  - **Two Chrome profiles are needed:** both apps sit on `localhost` and use next-auth's default cookie name, so one browser profile holds only one app's session. Signing in to the second app signs the first out ("decryption operation failed").
+- **Setup:**
+  - **The catalog seed first:** `caboodle_iw`'s module catalog had no Retail Sales Report until the owner clicked Seed in admin Module Configuration → Platform Operations. Any database needs the same seed before the module can be switched on (release step).
+  - Then `tools/rs-r6-setup.ps1 -Brand <brand>` (writes `caboodle_iw` only, refuses a non-local host) recorded the settings row's old values and set:
+    - the wizard on, Claude off, brands can import;
+    - Retail Sales Records switched on and open to brands (added to both lists, nothing taken off);
+    - the Import Wizard and Retail Sales Report modules on Rise & Puff.
+  - **Old values, for a cleanup by hand** if the state file is lost: wizard on, Claude on, brands can't import, switched on `{DistributorSalesRecords}`, open to brands `{}`. The two module assignments added: `2f4cb2ab-…` (import-wizard) and `2cd03bc2-…` (retail-sales-report).
+  - `tools/rs-r6-cleanup.ps1` puts back exactly those values. `rs-r6-check.ps1` and `rs-r6-watch.ps1` are read only. The state file stays beside the scripts the setup ran from (the session's scratchpad).
+- **1. The portal:** the owner added it in admin Data Sources as "Whole Foods Market" (without "portal"): retailer portal, units, USD, CRM retailer Whole Foods Market, active.
+- **2. The team's recipe (admin, platform admin):**
+  - Upload → Retail Sales Records → For: "All brands (save the recipe only)" → Retailer portal: Whole Foods Market → the WFM file. The session opened in 3 s.
+  - **Recipe by name matching, 23 of 29 columns, no Claude:** UPC from Scan Code, Product Description from Item Description, $ Sales from Net Sales, Unit Sales, Period from Week Desc, Region, the product attributes, gross, returns, last year's figures and the store counts.
+  - **Preview in 3.3 s:**
+    - 1,271 read, 1,271 to import, 0 skipped, 0 rejected, 0 warnings;
+    - "10 weeks · week ending 26 Jul – 27 Sep 2026 · by region", each week with its rows;
+    - totals to the cent: $1,935,927.09, 270,389 units, gross $2,002,098.34, returns −$1,739.82, last year $1,811,266.68 and 293,994 units;
+    - the notes on the two brands (BUBBIES MOCHI 1,267 rows, BUBBIES 4 rows, $189.81) and the added check digits;
+    - Import greyed out, as nothing is imported for all brands.
+  - Saved as "WFM portal - Weekly Item Summary Detail", for every brand.
+- **3. The brand's import (Rise & Puff's own user):**
+  - **The report, empty:** "No retail sales yet" with Upload.
+  - **Upload opens the wizard's dialog** with Retail Sales Records chosen and the portal picked ("Whole Foods Market is the only retailer portal on the list. Ask the Caboodle team to add another."), and "Columns are matched by name; Claude isn't used for this file."
+  - **The team's recipe applied by itself:** the file went straight to Preview in 7.8 s, under "Saved recipe · WFM portal - Weekly Item Summary Detail · v1 · Caboodle", with the same totals and "No Whole Foods Market rows are saved for these periods yet, so nothing is replaced."
+  - **Import:** the confirm "Import 1,271 rows as Whole Foods Market sales?". Imported in about 3 s: Sent 1,271, Saved 1,271, Replaced 0, with the line "Retail Sales Records (Whole Foods Market): 1,271 rows saved for 10 weeks · week ending 26 Jul – 27 Sep 2026 · by region." and the Retail Sales Report button.
+  - **The database:** 1,271 rows, $1,935,927.09, 270,389 units, last year $1,811,266.68, 10 weeks, 23 UPCs.
+- **4. The report against the file:**
+  - What's in view: "Whole Foods Market · weekly · by region · 26 Jul – 27 Sep 2026 · last year from the file".
+  - **The summary cards** give the figures checked in §2:
+    - Net $1,935,927 (+6.9% against $1,811,267), gross $2,002,098, returns −$1,740;
+    - units 270,389 (−8% against 293,994);
+    - Avg Retail Price $7.16 (last year $6.16);
+    - TDP 4,362 (last year 4,034.1);
+    - $ / Store / Week $44.38 (last year $44.90).
+  - **The cards add up to the same totals:**
+    - product: 23 UPCs, Churro and Pickles marked New;
+    - retailer: one line, Whole Foods Market;
+    - region: 10 regions;
+    - category: Grocery Frozen $1,935,737 and Meals $190, with Bakery at $0 against last year's $12,258;
+    - Sales Details: the 1,271 rows.
+  - Store and State say "No stores to show": the file has no store-level rows.
+- **5. The second import (the same file, from the report's Upload):**
+  - Preview in 5.3 s: "This replaces 1,271 rows saved for 10 weeks, week ending 26 Jul – 27 Sep 2026, Whole Foods Market."
+  - **Import stayed disabled until the tick** "Replace the 1,271 saved rows". The confirm carried the replace sentence. Imported in 4 s: Saved 1,271, Replaced 1,271.
+  - **The database:** still 1,271 rows with the same totals (not doubled). Both uploads are kept as history (1,271 saved and 0 replaced; 1,271 saved and 1,271 replaced). The recipe counts 2 uses.
+- **6. Saved data:**
+  - **The drawer:** "1,271 rows · 10 periods · USD", each week with its level, rows, $ sales, file, who saved it and when.
+  - **The delete:** ticking the week ending 27 Sep 2026 turns the button into "Delete 1 selected". The confirm reads "Delete 117 rows saved for week ending 27 Sep 2026? Upload history is kept, and a later import can save these periods again.", then the toast "Deleted 117 rows saved for week ending 27 Sep 2026."
+  - **The database:** 1,154 rows, $1,686,619.44 (= $1,935,927.09 − $249,307.65), 228,624 units, last year $1,562,180.83, 9 weeks.
+  - **The page updated by itself:** 26 Jul – 20 Sep 2026, Net $1,686,619.
+- **7. The export (Sales by Product → Export):**
+  - **The menu:** All data ("Every saved week and month, ignoring the dates and the filters."), Filtered data, Current page.
+  - **All data:** the export job (type 200) wrote 23 of 23 rows, `retail-sales_all_2026-12-09.csv`, 3.3 KB, and Download fetched it.
+  - **The file:** 23 rows, 20 columns. Its totals equal the database's: net $1,686,619.44, last year $1,562,180.83, units 228,624, last year 244,387. Status carries New as on the screen.
+- **Findings, for an R6 follow-up (not fixed; waiting for the owner):**
+  - **RS6-1 (web, R5a) The page answers 500 on the server render:** "window is not defined" from `AppEChart`, through `RetailSalesTrend`. The browser then renders it, so it works, but each opening logs an error and the dev overlay counts an issue. It is the same as L51 on the Distributor Sales Report. *Fix: load the trend and the period comparison with `next/dynamic` and `ssr: false`.*
+  - **RS6-2 (web, R5a) Saved data shows the save time in UTC as if it were local:** the API sends `savedOn` as `2026-12-09T17:49:43.251657` (UTC, no `Z`) and the drawer shows 5:49 PM; the machine's clock read 11:49 PM (UTC+6). *Fix: read it as UTC, as the wizard's `formatRelativeUtc` does.*
+  - **RS6-3 (web, R5a) The five summary cards wrap 4 + 1 at 1,500 px:** $ / Store / Week sits alone on a second row. *Fix: five across on wide screens.*
+  - **RS6-4 (web, R5a) TDP shows a decimal only when the figure isn't whole:** "4,362" against "4,034.1"; after the delete "4,347.1" against "4,022". *Fix: one rule for TDP on the summary card and in the tables (always one decimal, or whole numbers).*
+  - **RS6-5 (BE or admin, R4) The all-brands preview says "No Whole Foods Market rows are saved for these periods yet, so nothing is replaced."** No brand is chosen and nothing is imported, so the line doesn't apply. *Fix: leave it out when the session is for all brands.*
+  - **RS6-6 (owner's call, BE R3b) The export has columns the screen leaves out:** Cases, Cases LY and % $ on Promo, empty for a units portal whose file has no promo figures; the screen shows only the figure columns the files give. *Recommendation: export what the screen shows. Alternative: keep one fixed layout for every file.*
+- **Seen, outside this feature (not for R6):**
+  - The admin's AI card offers "Ask Claude again · 2 left" while Claude is off (the wizard's shared card shows it when `canAskAgain || askAgainLeft > 0`).
+  - "Encountered a script tag while rendering React component" comes from caboodle.web's root `app/layout.tsx`.
+- **Left on `caboodle_iw`:**
+  - the setup (until the cleanup);
+  - the seeded catalog;
+  - the portal "Whole Foods Market";
+  - the team's recipe;
+  - three sessions (the admin's at Ready, the brand's two completed);
+  - Rise & Puff's 1,154 retail rows and two uploads;
+  - the export job.
+
 ## 10. Proposals to approve (recommendation first)
 
 - **RS-1 Period types:** Week, Month and Date range add up; N weeks is a running total. *Alternative: let 4-week periods add up too (they don't overlap when a portal releases every 4 weeks). Risky, because users' 4-week exports often overlap.*
