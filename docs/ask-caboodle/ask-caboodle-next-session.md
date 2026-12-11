@@ -8,14 +8,37 @@ Updated 2026-11-16, after the FE contract fixes (`7a156843a`), the fourth `devel
 >
 > First ask me for the results of the browser checks ("Browser checks" below) and fix what they found. Then the follow-ups under "What's left", one at a time, with a short plan first. Paid runs need my words "run the paid check" with the cost stated.
 
-## 2026-12-11 (late): the knowledge base follows develop merge 8 (D304, read first)
+## 2026-12-11 (night): the owner's approvals committed; a dashboard question no longer stops on the Ask page
+
+Nothing is pushed.
+
+**Guide approvals** (BE `4dd650dc2`, owner: "commit the changes in all the repos", then they chose the approvals):
+- Committed: the owner's 58 approvals in `guide.yaml`, so there is nothing uncommitted left there. The rule "never stage the owner's `guide.yaml`" is over.
+- Still drafts: 32 entries, the platform admins' 10 plus the 22 that D303 and D304 changed.
+- Organization members now read the approved entries.
+- Four tests now expect approvals:
+  - an approved entry carries its day;
+  - the platform admins' entries stay drafts;
+  - a member gets approved entries, never a draft;
+  - Authorization is approved on 2026-11-30.
+- Intelligence 1,367 green, with the DB tests.
+
+The three untracked docs files stay uncommitted on purpose: the cost audit, the Retail Sales Report font preview images and `rs-r6-check.sql`.
+
+**Dashboard question** (web `ac063030`): A question asked in a brokerage dashboard's Ask box opened the Ask page showing "Stopped", and it counted toward the day's limit.
+- **Cause:** StrictMode is on in development (`next.config.js` leaves `reactStrictMode` out). The page asked the `?prompt=` question on its first mount, then StrictMode's instant unmount aborted the stream. The remount did not ask again. A production build mounts once.
+- **Fix:** in `useAskConversation`, the abort on unmount waits a tick and runs only when the page is really gone.
+- **Tests:** two new tests: the StrictMode hand-off keeps answering, and leaving the page still stops the answer. Ask suites 10/10, 191 tests.
+- **Admin:** not affected; it asks only on a click.
+
+## 2026-12-11 (late): the knowledge base follows develop merge 8 (D304)
 
 Nothing is pushed.
 - **BE** `feature/ask-caboodle`, after develop sync 7 `172ff02ff`, three commits:
   - **`f2484e81d`:** the catalog's brand connections get Paused, Mode (Full access / Limited) and PausedFromStatus; `Organization.BrandConnectionModules` is not read (§9.2).
   - **`a1ca77890`:** `SchemaDriftTests` + `schema-checks.json` flag every new, renamed or removed table, column or enum member outside Intelligence.
   - **`fba62ca0f`:** all 25 how-tos re-read against today's screens, with every label checked in the code: 10 fixed, 11 still right (4 were already done in D303). The three import rules are written (suspended brands, UPC within the brand, a category's image kept). `guide-checks.json` records each how-to's screen files; the drift test compares them when `ASK_CABOODLE_WEB_REPO` and `ASK_CABOODLE_ADMIN_REPO` are set.
-- **Owner's `guide.yaml`** (uncommitted, never stage it): 12 more approved entries back to draft. 58 stay approved and 32 wait for review; there are no panel approvals in `caboodle_dev` yet.
+- **Owner's `guide.yaml`** (committed later as `4dd650dc2`, see above): 12 more approved entries back to draft. 58 stay approved and 32 wait for review; there are no panel approvals in `caboodle_dev` yet.
 - **Tests:** Intelligence 1,367 green on the committed guide, with the DB tests; 1,363 with the owner's approvals in (the 4 tests that expect drafts).
 - **API** restarted on 5000.
 - **The recipe for the next develop merge:** plan §4 "Develop sync 7b".

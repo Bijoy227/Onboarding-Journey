@@ -10,8 +10,8 @@ Run the **Ask Caboodle worktrees**, not the CS-1276 or Import Wizard ones. CS-12
 
 | Part | Folder | Branch / commit | Port |
 |---|---|---|---|
-| API | `D:\Fork\Caboodle BE Repository\caboodle.backend-ask-caboodle` | `feature/ask-caboodle` `fba62ca0f` (develop merged, guide and catalog synced 2026-12-11) | 5000 |
-| App | `D:\Fork\Caboodle FE Repository\caboodle.web-ask-caboodle` | `feature/CS-1362-ask-caboodle-restore` `149976a4` (from develop, 2026-12-11) | 3001 |
+| API | `D:\Fork\Caboodle BE Repository\caboodle.backend-ask-caboodle` | `feature/ask-caboodle` `4dd650dc2` (develop merged, guide and catalog synced, your 58 approvals committed, 2026-12-11) | 5000 |
+| App | `D:\Fork\Caboodle FE Repository\caboodle.web-ask-caboodle` | `feature/CS-1362-ask-caboodle-restore` `ac063030` (from develop, 2026-12-11) | 3001 |
 | Admin panel | `D:\Fork\Caboodle FE Admin Repository\caboodle.admin-ask-caboodle` | `feature/CS-1362-dashboard-ask-caboodle` `f23faa2` (develop merged 2026-12-11) | 3005 |
 
 Start them as in the [demo runbook](ask-caboodle-demo-runbook.md) §1–§3, but on ports 3001 and 3005: each worktree's `.env.development.local` sends sign-in back to those ports. Use `npx next dev --webpack -p 3001` for the app (web `develop` is Next 16 now) and `npx next dev --webpack -p 3005` for the admin panel, not `yarn dev`. These ports don't clash with the CS-1276 or Import Wizard dev servers on 3000/3004. The API reads the Claude key from the Windows `ANTHROPIC_API_KEY`.
