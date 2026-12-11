@@ -10,8 +10,8 @@ Run the **Ask Caboodle worktrees**, not the CS-1276 or Import Wizard ones. CS-12
 
 | Part | Folder | Branch / commit | Port |
 |---|---|---|---|
-| API | `D:\Fork\Caboodle BE Repository\caboodle.backend-ask-caboodle` | `feature/ask-caboodle` `9d00f6131` (develop merged 2026-12-11) | 5000 |
-| App | `D:\Fork\Caboodle FE Repository\caboodle.web-ask-caboodle` | `feature/CS-1362-ask-caboodle-restore` `acd06dd3` (from develop, 2026-12-11) | 3001 |
+| API | `D:\Fork\Caboodle BE Repository\caboodle.backend-ask-caboodle` | `feature/ask-caboodle` `172ff02ff` (develop merged and guide synced 2026-12-11) | 5000 |
+| App | `D:\Fork\Caboodle FE Repository\caboodle.web-ask-caboodle` | `feature/CS-1362-ask-caboodle-restore` `149976a4` (from develop, 2026-12-11) | 3001 |
 | Admin panel | `D:\Fork\Caboodle FE Admin Repository\caboodle.admin-ask-caboodle` | `feature/CS-1362-dashboard-ask-caboodle` `f23faa2` (develop merged 2026-12-11) | 3005 |
 
 Start them as in the [demo runbook](ask-caboodle-demo-runbook.md) §1–§3, but on ports 3001 and 3005: each worktree's `.env.development.local` sends sign-in back to those ports. Use `npx next dev --webpack -p 3001` for the app (web `develop` is Next 16 now) and `npx next dev --webpack -p 3005` for the admin panel, not `yarn dev`. These ports don't clash with the CS-1276 or Import Wizard dev servers on 3000/3004. The API reads the Claude key from the Windows `ANTHROPIC_API_KEY`.
@@ -50,7 +50,7 @@ The data ends around September 2026, so name the months.
 | A13 | Under A6's answer: **More** (⋯) → **Propose as example** → **Verified Examples → Waiting for review** → open it → confirm. | It moves to **In use**. |
 | A14 | **Flight Recorder**: Overview, To fix, Test runs. | Today's questions and costs; A5's item in To fix. |
 | A15 | **Usage & Budgets**: Usage by user; Budgets. | Your questions under "Caboodle platform admins"; Bubbies' budget row. |
-| A16 | **Caboodle Guide**: filter **Not yet reviewed**, then **How-to**. | 10 not reviewed (your 80 approvals in); entries grouped by topic. |
+| A16 | **Caboodle Guide**: filter **Not yet reviewed**, then **How-to**. | 20 not reviewed: your 70 approvals in, and the 10 approved entries reworded after develop merge 8 (D303) back to draft for you to approve again; entries grouped by topic. |
 | A16a | On a not-reviewed entry select **Approve**; then **Back to draft** on the same entry. | Approve: the badge says Approved with today's date, and a line says "Approved by {you} on …"; the header count drops by one. Back to draft asks first, then the line says "Put back to draft by {you} on …". |
 | A17 | **Platform → Module Settings → By organization → Bubbies Ice Cream**. | Ask Caboodle lines: Questions per day 20, Monthly budget $25, Stop at the monthly budget on. |
 | A18 | History: reopen a Bubbies conversation; rename it; delete another. | **Ask as** switches to Bubbies; rename saves; delete asks first. |
