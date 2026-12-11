@@ -8,6 +8,23 @@ Updated 2026-11-16, after the FE contract fixes (`7a156843a`), the fourth `devel
 >
 > First ask me for the results of the browser checks ("Browser checks" below) and fix what they found. Then the follow-ups under "What's left", one at a time, with a short plan first. Paid runs need my words "run the paid check" with the cost stated.
 
+## 2026-12-11 (late night): pushed; Ask merged into the distributor sales branch
+
+- **Pushed (owner: "push the BE, web and admin branches"):**
+  - BE `feature/ask-caboodle` to `4dd650dc2`;
+  - web `feature/CS-1362-ask-caboodle-restore` to `ac063030` (new on origin, now tracked);
+  - admin `feature/CS-1362-dashboard-ask-caboodle` to `f23faa2`.
+- **Fira Sans** is back in the web working copy only (`layout.tsx`, `globals.css`, `themeConstants.ts` and its test). Never commit it; the FE lead brings the typeface to develop.
+- **Servers stopped:** API 5000, app 3001, admin 3005.
+- **Ask merged into the BE distributor sales branch** `feature/CS-1276-generic-distributor-sources`: merge `7eccd350e`, local only (owner: "Keep it local"). Import Wizard IW-D70.
+  - Only BE: web's and admin's CS-1276 branches came from develop without the Ask screens, so nothing was merged there.
+  - **Guide:** four approved entries this branch rewords for other distributors go back to draft there: cases-and-units, monthly-report, distributor-sales and kehe-and-unfi. That leaves 54 approved and 36 drafts.
+  - **Catalog:** DataSyncRuns Provider 10, and DistributorCustomerLinks Provider 5 with DataSourceID.
+  - **Not documented:** DataSyncRuns.DataSourceID and SkippedOtherBrand*, because Ask's read-only role isn't granted them. Grant them later if Ask should answer per distributor.
+  - **Schema checks:** recorded with the wizard, data sources and retail sales tables, none of which Ask reads.
+  - **Wizard:** Regions follow develop's State header. Distributor APL is out of the wizard until it follows CS-1487 (L55).
+  - **Tests:** BE suite 13,220 pass, 23 skip. The database tests were not run, because `caboodle_iw` lacks the 4 new migrations.
+
 ## 2026-12-11 (night): the owner's approvals committed; a dashboard question no longer stops on the Ask page
 
 Nothing is pushed.
