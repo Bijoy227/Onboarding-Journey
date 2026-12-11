@@ -1,6 +1,6 @@
 # Ask Caboodle — User guide
 
-*For people who use the Caboodle app: brand members, brokerage members and organization admins. Written from the finished app screens (caboodle.web, branch `feature/CS-1362-dashboard-ask-caboodle`, `aa29de45`), 2026-12-11. Not yet checked in a browser. Screenshots are added after the check. Platform admins have their own manual: [ask-caboodle-admin-manual.md](ask-caboodle-admin-manual.md).*
+*For people who use the Caboodle app: brand members, brokerage members and organization admins. Written from the finished app screens (caboodle.web, branch `feature/CS-1362-dashboard-ask-caboodle`, `aa29de45`), 2026-12-11; the answer's buttons and notes updated the same day for branch `feature/CS-1362-ask-caboodle-restore` (`acd06dd3`). Not yet checked in a browser. Screenshots are added after the check. Platform admins have their own manual: [ask-caboodle-admin-manual.md](ask-caboodle-admin-manual.md).*
 
 Ask Caboodle answers questions about your Caboodle data in plain English: sales, promotions, trade spend, your products, retailers and distributors, and how to do things in the app. Each answer says what it covers (**Scope**), the dates (**Period**) and where the figures come from (**Source**).
 
@@ -11,7 +11,7 @@ Ask Caboodle answers questions about your Caboodle data in plain English: sales,
 1. Open your **Dashboard**. At the top: "Your data has answers. Ask away."
 2. Type a question in the box and press **Enter**, or click one of the suggested questions under it. The Ask Caboodle screen opens and starts answering.
 3. Wait 10 to 30 seconds. You see what it is doing while it works.
-4. Read the answer: the big figure, the **Scope**, **Period** and **Source** notes, the text and the table.
+4. Read the answer: the big figure, the text and the table. What the figures cover (**Scope**, **Period**, **Source**) is in the answer's trace (the list icon under it).
 5. Ask a follow-up in the same box, or click a question under **Ask next**.
 6. Rate the answer with thumbs up or down. Click **Pin** to keep it as a report that updates itself.
 
@@ -87,7 +87,7 @@ An answer can come in four forms.
 
 **An answer with figures**
 - **The headline:** one big figure that answers the question, with what it is ("Cases shipped · September 2026").
-- **Scope**, **Period** and **Source:** what the figures cover, the dates, and where they come from (for example "Distributor sales (KeHE + UNFI)").
+- **Scope**, **Period** and **Source:** what the figures cover, the dates, and where they come from (for example "Distributor sales (KeHE + UNFI)"). On the Ask screen they are at the top of the answer's trace; on the brand home page, under the headline.
 - The text, then a table when a table helps. The table marks the **Highest** and **Lowest** values and may end with a **Total** row.
 - **Show as chart** / **Show as table** switches between the two when the figures can be drawn.
 - Long tables show their first rows; **Show all *N* rows** opens the rest and **Show fewer rows** closes them. A table shows at most 500 rows.
@@ -104,23 +104,24 @@ An answer can come in four forms.
 - **Verified answer** (a green mark beside the time): the question was answered the same way as an answer Caboodle's team checked, run again on your own data.
 - **Ask next:** follow-up questions to click. Those marked **Verified** are worded like a checked answer.
 
-[Screenshot: an answer with the headline, Scope / Period / Source, a table and the buttons under it]
+[Screenshot: an answer with the headline, a table and the row of icons under it]
 
 ### The buttons under an answer
+
+A row of icons; hover over one to see its name.
 
 | Button | What it does |
 |---|---|
 | **Thumbs up** ("Helpful") | Tells Caboodle the answer was good. |
 | **Thumbs down** ("Not helpful") | Opens "What was wrong with this answer?": pick **Wrong number**, **Wrong entity**, **Missing context** or **Other**, add a note if you like, and click **Send**. Caboodle's team reviews these. |
 | **Copy** | Copies the answer, with its scope, period and source, to paste elsewhere. |
-| **View trace** / **Hide trace** | Shows how the answer was worked out (below). |
+| **View trace** / **Hide trace** | Shows what the answer covers and how it was worked out (below). |
 | **Pin** | Keeps the answer as a live report (section 5). Only on answers with a table or a headline figure. |
-
-On the right: when it was asked and the credits it used, for example "2:05 PM · 38 credits".
+| **More** (⋯) | When it was asked and the credits it used, for example "2:05 PM · 38 credits". |
 
 ### The trace
 
-Click **View trace** under an answer, or **Run trace** at the top while it works. A panel opens on the right: **Running** or **Finished**, two meters (**Steps** and **Time**), and each step in plain words ("Looking up…", "Querying…", "Reading the Caboodle guide…"). A step that went wrong and was retried says **Retried after an error**. The trace never shows database queries, table names or costs.
+Click **View trace** under an answer, or **Run trace** at the top while it works. A panel opens on the right: the question, **Scope, period and source**, **Running** or **Finished**, two meters (**Steps** and **Time**), and each step in plain words ("Looking up…", "Querying…", "Reading the Caboodle guide…"). A step that went wrong and was retried says **Retried after an error**. The trace never shows database queries, table names or costs.
 
 ### Your conversations
 
@@ -182,7 +183,7 @@ Edit one of your prompts with its pencil; delete it with the bin (questions alre
 |---|---|---|
 | **Questions per conversation** | 20 | "3 questions left in this conversation" under the box near the end. When it is full: "This conversation is full" and **Start a new conversation**, which copies your question across. |
 | **Questions per day** | 20, shared by your whole organization | "5 questions left today" under the box when few are left. At zero: "Today's questions are used. They reset on …". The day resets at midnight UTC. |
-| **Credits per month** | 25,000 for your organization | Each answer shows the credits it used. When they are used up: "This month's Ask Caboodle credits are used. They renew on …". |
+| **Credits per month** | 25,000 for your organization | Each answer shows the credits it used (under **More**). When they are used up: "This month's Ask Caboodle credits are used. They renew on …". |
 
 **Good to know**
 - Credits measure what an answer cost to work out. A typical answer uses a few dozen credits. Pinned reports, history and the gallery use none.

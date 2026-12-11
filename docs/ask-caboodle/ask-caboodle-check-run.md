@@ -10,11 +10,11 @@ Run the **Ask Caboodle worktrees**, not the CS-1276 or Import Wizard ones. CS-12
 
 | Part | Folder | Branch / commit | Port |
 |---|---|---|---|
-| API | `D:\Fork\Caboodle BE Repository\caboodle.backend-ask-caboodle` | `feature/ask-caboodle` `dc94438b9` | 5000 |
-| App | `D:\Fork\Caboodle FE Repository\caboodle.web-ask-caboodle` | `feature/CS-1362-dashboard-ask-caboodle` `aa29de45` | 3001 |
-| Admin panel | `D:\Fork\Caboodle FE Admin Repository\caboodle.admin-ask-caboodle` | `feature/CS-1362-dashboard-ask-caboodle` `1589d7f` | 3005 |
+| API | `D:\Fork\Caboodle BE Repository\caboodle.backend-ask-caboodle` | `feature/ask-caboodle` `9d00f6131` (develop merged 2026-12-11) | 5000 |
+| App | `D:\Fork\Caboodle FE Repository\caboodle.web-ask-caboodle` | `feature/CS-1362-ask-caboodle-restore` `acd06dd3` (from develop, 2026-12-11) | 3001 |
+| Admin panel | `D:\Fork\Caboodle FE Admin Repository\caboodle.admin-ask-caboodle` | `feature/CS-1362-dashboard-ask-caboodle` `f23faa2` (develop merged 2026-12-11) | 3005 |
 
-Start them as in the [demo runbook](ask-caboodle-demo-runbook.md) §1–§3, but on ports 3001 and 3005: each worktree's `.env.development.local` sends sign-in back to those ports. Use `npx next dev -p 3001` for the app and `npx next dev --webpack -p 3005` for the admin panel, not `yarn dev`. These ports don't clash with the CS-1276 or Import Wizard dev servers on 3000/3004. The API reads the Claude key from the Windows `ANTHROPIC_API_KEY`.
+Start them as in the [demo runbook](ask-caboodle-demo-runbook.md) §1–§3, but on ports 3001 and 3005: each worktree's `.env.development.local` sends sign-in back to those ports. Use `npx next dev --webpack -p 3001` for the app (web `develop` is Next 16 now) and `npx next dev --webpack -p 3005` for the admin panel, not `yarn dev`. These ports don't clash with the CS-1276 or Import Wizard dev servers on 3000/3004. The API reads the Claude key from the Windows `ANTHROPIC_API_KEY`.
 
 Database `caboodle_dev` (checked read-only today): at the Ask branch's last migration (`AddAskCaboodleGuideReviews`, applied 2026-12-11 for approving guide entries in the panel, D302); **Organizations can ask** on, **Reuse verified answers** off, **Search the web** off, 20 questions per conversation, 50 a day for platform admins. The API build includes your uncommitted `guide.yaml` approvals (80 of 90), so the Caboodle Guide screen shows them as approved.
 
@@ -47,7 +47,7 @@ The data ends around September 2026, so name the months.
 | A10 | Ask as **Caboodle Admin**, no brand: "Which of my brands shipped the most cases in September 2026?" | One row per brand. |
 | A11 | **New question** → **Search the web** on → "What are the latest trends in frozen dessert sales in US grocery?" | Banner "public web sources", a **Sources** list; a globe beside it in history. |
 | A12 | **Prompt gallery**: **Run** a "Suggested by Caboodle" card; then **New prompt** with {retailer} and {period}, **Improve with AI**, **Save prompt**, **Run** it. | Each run is a new conversation; the prompt lists under **Mine**. |
-| A13 | Under A6's answer: **Propose as example** → **Verified Examples → Waiting for review** → open it → confirm. | It moves to **In use**. |
+| A13 | Under A6's answer: **More** (⋯) → **Propose as example** → **Verified Examples → Waiting for review** → open it → confirm. | It moves to **In use**. |
 | A14 | **Flight Recorder**: Overview, To fix, Test runs. | Today's questions and costs; A5's item in To fix. |
 | A15 | **Usage & Budgets**: Usage by user; Budgets. | Your questions under "Caboodle platform admins"; Bubbies' budget row. |
 | A16 | **Caboodle Guide**: filter **Not yet reviewed**, then **How-to**. | 10 not reviewed (your 80 approvals in); entries grouped by topic. |
@@ -62,11 +62,11 @@ The data ends around September 2026, so name the months.
 | U1 | Dashboard. | "Your data has answers. Ask away.", a box "Ask Caboodle about Bubbies Ice Cream", 3 suggestions. |
 | U2 | Click a suggestion. | The Ask screen opens and answers it. |
 | U3 | Look at the screen. | Left panel (New question, 4 views, history, credits left of 25,000, questions left today of 20); the brand's name under the box; no **Search the web**. |
-| U4 | "How much did we ship to Albertsons in Q3 2026?" | The answer; time · credits on the right; no dollars or tokens anywhere. |
+| U4 | "How much did we ship to Albertsons in Q3 2026?" | The answer; time · credits under **More** (⋯); no dollars or tokens anywhere. |
 | U5 | **Show as chart** / **Show as table**; on a long table **Show all N rows**. | They switch and fold. |
-| U6 | **View trace**. | Plain steps only: no query, table names, cost or model. |
+| U6 | **View trace** (the list icon under the answer). | **Scope, period and source** at the top; then plain steps only: no query, table names, cost or model. |
 | U7 | Thumbs down: the reasons. | Known: the app says "Wrong entity"; the admin panel says "Wrong retailer, product or brand". Your call which. |
-| U8 | **Pin** → **Pinned reports**. | As A7. No **Propose as example** button for members. |
+| U8 | **Pin** → **Pinned reports**. | As A7; the card's ⓘ shows its question, scope, period and source. No **Propose as example** under **More** for members. |
 | U9 | **Prompt gallery → New prompt**, **My organization**, save. | "Prompt saved", "An organization admin reviews it…"; under **Mine** as Waiting for review. |
 | U10 | **Saved names → Add a name** ("TJ" → Trader Joe's, Retailer). | Listed as **Your organization**. |
 | U11 | "What is the weather forecast for next week in Chicago?" | **Not answerable from Caboodle data**, with What it would need / What is available now. |
