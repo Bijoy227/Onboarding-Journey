@@ -2003,6 +2003,50 @@ Likely shape: platform admins open Ask Caboodle in the app with a brand picker t
 - **Results:** Release build 0 errors; solution 11,105 green across 17 projects (Intelligence 1,191, with the DB tests 1,191 too: every catalog example runs on `caboodle_dev`); review batches 1–3 regenerated.
 - **Paid check, $0.52 (owner: "run the paid check", cap $0.80):** `develop-sync-5`, 8 of 8 (Q20, Q44, Q50, Q51, Q57, Q77, Q78, Q87). Q57's "four" was caught by the fact check and corrected before it went out. Report BE `docs/AskCaboodle-Eval/2026-11-30-claude-sonnet-5-5-medium-develop-sync-5.md`.
 
+### Develop sync 7b — the knowledge base after develop merge 8, and checks that catch the next merge (commits `f2484e81d`, `a1ca77890`, `fba62ca0f`, 2026-12-11; D304)
+
+The owner asked whether the knowledge base followed develop merge 8 ("go ahead with all four. Make sure everything is alright"). It only partly did: develop sync 7 (D303) fixed the entries the guide drift test flagged, but the catalog has no check for new columns, and how-to steps were never checked against the screens.
+
+**As built:**
+- **Catalog** (`f2484e81d`): `Organization.BrandConnections` gets status 20 Paused, `Mode` (5 Full access, 10 Limited) and `PausedFromStatus`, a rule for a paused connection, and its example shows the status and the access. The row rules already let only active connections through (`"Status" = 5`) and the read-only logins already read the whole table. `Organization.BrandConnectionModules` (a limited connection's modules) is not read (§9.2).
+- **Schema review check** (`a1ca77890`): `schema-checks.json` records every table and column outside Intelligence (from the model snapshots) and every enum outside Intelligence with its members. `SchemaDriftTests` fails when one is added, renamed or removed, until someone reads it against the catalog and the guide and records again (`ASK_CABOODLE_SCHEMA_CHECKS=1`). Since the last catalog sync (`6936ff0d8`) develop changed only the connection columns, the new modules table, status 20 and email type 25 (the invitation for an existing account, which `joining-an-organization` already covers); all are read, so the first recording is a true baseline.
+- **Screens checked** (`fba62ca0f`): `guide-checks.json` now records, for each how-to entry, a hash of every screen file. `GuideDriftTests` reports a changed screen when `ASK_CABOODLE_WEB_REPO` and `ASK_CABOODLE_ADMIN_REPO` name the app checkouts. Without them (CI) it checks only that each screen file is recorded, and recording needs them. Screen files are not part of an approval (`ContentHash`), so a screen-only change never sends an entry back to draft.
+- **How-tos re-read** (`fba62ca0f`): all 25 against the screens (web `149976a4`, admin `f23faa2`, from `aa29de45` / `1589d7f`), 4 in D303 and 21 now; every label checked in the code. 10 fixed:
+  - ask-a-question: answers on the brand Home, "Ask next", "Close", "Past conversations", the folded sidebar;
+  - pin-an-answer: the bookmark icon ("Pin to your reports");
+  - add-a-product: "Category" is required (wrong from the start);
+  - add-a-simple-promotion and create-a-sandbox-promotion: the brand's promotion limit (CS-1955);
+  - push-a-promotion-to-approved: off when Approved already has the version unchanged (CS-2003);
+  - upload-sales-and-spins-files: which windows link a sample, the button hidden without import, the size limit;
+  - upload-a-file: the drop area (the buttons are gone), the file limits;
+  - add-a-pipeline-project-and-task: Pipeline after "Home" (CS-1958);
+  - add-an-email-domain: "Let people from this domain join without approval" (CS-1927; its review note is gone).
+  
+  11 still right. Screen files added where the steps now read more files, and the Ask screens' tag is `@feature/CS-1362-ask-caboodle-restore`.
+- **Three rules:**
+  - organization: an import of contacts, product categories or banner SKUs refuses each row whose brand is suspended;
+  - product: an import matches a product only by UPC within the row's brand;
+  - product-category: an import keeps a category's image when the file's "Image URL" is empty.
+  
+  The upload service's methods are their sources. brand-connection gets `AccessMode` as a source.
+- **Owner's approvals:** the 12 approved entries whose text changed are back to draft in the owner's uncommitted `guide.yaml`: product, product-category, add-an-email-domain, ask-a-question, pin-an-answer, add-a-product, add-a-simple-promotion, create-a-sandbox-promotion, push-a-promotion-to-approved, upload-sales-and-spins-files, upload-a-file and add-a-pipeline-project-and-task. 58 stay approved; the commit has no status lines.
+- **Results:**
+  - Intelligence: 1,367 of 1,367 on the committed guide, without the app checkouts, and with the DB tests (one starter timing test took 6 s of its 5 under the dev servers' load and passed alone).
+  - With the owner's approvals in: 1,363 of 1,367; the 4 failures are the tests that expect drafts.
+  - No other project reads the guide or the catalog, so the rest of the suite was not run.
+  - No paid check.
+
+**Develop sync recipe (D304), after every develop merge:**
+1. Run the Intelligence tests with `ASK_CABOODLE_WEB_REPO` and `ASK_CABOODLE_ADMIN_REPO` set to the app checkouts, after develop is merged into them too (today the Ask worktrees `caboodle.web-ask-caboodle` and `caboodle.admin-ask-caboodle`).
+2. Read each of these against the change:
+   - `SchemaDriftTests`: a new table goes into the catalog or §9.2; a new column or enum value goes into the catalog entry and the guide entries that describe it;
+   - `GuideDriftTests`: a changed source or screen;
+   - `CatalogDriftTests`: a renamed or dropped column.
+3. Fix the wording, and check every label in the code.
+4. Record both checks again: `ASK_CABOODLE_SCHEMA_CHECKS=1`, and `ASK_CABOODLE_GUIDE_CHECKS=1` with the two checkouts.
+5. Approved entries whose text changed go back to draft for the owner.
+6. Run the DB tests (catalog examples) with the read-only logins.
+
 ---
 
 ## 5. GA — Brand + Broker versions
@@ -2574,6 +2618,7 @@ Owner answers recorded 2026-10-11.
 | D301 | The admin panel's Ask menu and Platform Staff | **Owner:** hidden (menu and routes) from Platform Staff who aren't platform admins; the backend refuses them already (D250). |
 | D302 | Approving guide entries in the admin panel | **Owner (2026-12-11: "go with B"):** each entry on the Caboodle Guide screen has **Approve** or **Back to draft**. The decision is saved in `Intelligence.AskGuideReviews` (migration `AddAskCaboodleGuideReviews`; no grant to Ask Caboodle's logins) and `PUT askcaboodleadmin/guide/{key}/review` (platform admins only). The AI reads it on the next question (cached a minute on other servers). An approval holds while the entry's text, names, audience, steps and related entries hash the same; back to draft holds until someone approves again. A decision in the panel overrides `guide.yaml`'s status; the text stays in code. The screen shows who decided and when. Tests: `AskGuideReviewTests` (12). |
 | D303 | The guide after develop merge 8 (develop sync 7) | **Owner (2026-12-11: "go ahead"):** develop changed the code behind 15 entries. 12 reworded: organization (names unique per type; suspending pauses its connections), brand-connection (access Full or Limited, paused connections, a suspended organization can't be connected, both sides see the access), members-and-roles (module checks when a role is saved; a role change resets brand access), joining-an-organization (invitation links say why they can't be used; a new organization's name must be free), brand-access (custom access checked; role change always resets; the connection limit caps it; Support doesn't see unconfirmed brands), module (the connection limit), caboodle-platform-admin (sets connection access; Support works on the admins' brands only), list-price (an import re-prices on a changed amount), change-a-members-role, give-a-member-brand-access, connect-a-brand-and-a-brokerage (Access, Change access, Paused) and create-a-role (the role form; the app has a Roles tab). brand, distributor-apl and contacts still right. The 10 of them the owner had approved go back to draft in the owner's uncommitted `guide.yaml` (70 stay approved); the commit carries the text and the checks only. Not in any entry yet (proposed, not written): import rows refused for a suspended organization, a product import matching a UPC only within its brand, a category import keeping the image when the file has none. Committed `172ff02ff`; Intelligence 1,354 of 1,360 with the owner's approvals in (the 6 draft-expecting tests), all 283 guide/catalog/eval tests green on the committed guide. No paid check. |
+| D304 | The knowledge base after develop merge 8: catalog, how-tos, three rules, and checks for the next merge | **Owner (2026-12-11: "go ahead with all four. Make sure everything is alright"):** the catalog's brand connections get Paused, `Mode` and `PausedFromStatus`, and `Organization.BrandConnectionModules` is not read (on request, §9.2). The 21 how-tos D303 didn't read were re-read against today's screens: 10 of the 25 fixed, 11 still right. The three rules D303 proposed are written. `SchemaDriftTests` flags new, renamed or removed tables, columns and enum members, and the guide checks record each how-to's screen files. 12 approved entries back to draft in the owner's `guide.yaml` (58 stay approved). Commits `f2484e81d`, `a1ca77890`, `fba62ca0f`; §4 "Develop sync 7b" has the recipe. No paid check. |
 
 ### 7.1 Demo track — dropped 2026-10-12 (D3), kept for history
 
@@ -2740,6 +2785,7 @@ Each one is posted with its package, and gets a D number once decided.
 | develop sync 6 | done | `ac390bdba` | 2026-12-07: 6 guide entries re-read (product, add-a-product, authorization, distributor-apl, store-count-and-pod, contacts), all still right, so only the checks were re-recorded; nothing went back to draft. Test fix `dc94438b9`: Npgsql's legacy-timestamp switch set once for the test assembly. Intelligence 1,347 of 1,348 with the DB tests (the starter check's 5-second cap under load). No paid check. |
 | develop merge 8 | done | `9d00f6131` | 2026-12-11: `origin/develop`, PRs #991–#1004 (CS-1954 invitation emails, CS-2016 connection access limit, CS-2019 role module checks, CS-2025 member custom access, CS-2030 connection paused). No conflicts; snapshot checked with an empty throwaway migration; `caboodle_dev` migrated. Every project green except Intelligence's guide drift and the owner's approvals. |
 | develop sync 7 | done | `172ff02ff` | 2026-12-11 (D303): 12 guide entries reworded, 3 still right, checks re-recorded; 10 approved entries back to draft for the owner. Who may ask follows the access context, which now applies the connection limit and the pause (not checked separately yet). No paid check. |
+| develop sync 7b | done | `f2484e81d`, `a1ca77890`, `fba62ca0f` | 2026-12-11 (D304): catalog brand connections (Paused, Mode); 25 how-tos re-read against the screens, 10 fixed; three import rules; schema review check and screen hashes so the next develop merge fails a test; 12 approved entries back to draft for the owner. Intelligence 1,367 green on the committed guide, with the DB tests. No paid check. |
 | G8 … A3 | todo | | G8 ops (the key, read-only logins per environment, the data-handling statement, network rules) before "Organizations can ask" goes on in production (D277). |
 
 ## 9. Data Ask Caboodle does not read
@@ -2805,6 +2851,7 @@ Kept up to date in every package that changes the catalog or the grants. The age
 | `Organization.OrganizationRequests` | Requests for a new organization from the web app, with the person, name, type, domain, status, rejection reason and the decision (CS-1920) | **On request** (D281): would be read whole, for platform admins |
 | `Organization.PlatformStaffInvitations` | Invitations to join Caboodle's Platform Staff, with role, rights, status and expiry (CS-1851) | **On request** (D234): would be read like `Organization.Invitations`, for platform admins, without `Email` and `TokenHash` |
 | `Organization.OrganizationHistory` | Each organization's change log (CS-1949): subject, action, who and when, with a JSON details column | **On request** (D284): platform admins already read the audit events, which name the same changes |
+| `Organization.BrandConnectionModules` | A limited connection's chosen modules, with the actions each allows (CS-2016) | **On request** (D304): the connections entry says whether a connection is full or limited (`Mode`); which modules a limited one gives shows on the connection in the admin panel |
 | `DataHub.MappingSuggestions` | Retailer candidates the sync proposed for unmapped values | **On request** (D126): never acted on, and the Unmapped Data screen computes its suggestions live, so answers from it would disagree with the screen |
 | `DataHub.AliasAuditTrail`, `AliasMatchAttempts` | Alias status changes and match attempts | **On request** (D126): 0 rows, no live writer |
 
