@@ -2572,6 +2572,7 @@ Owner answers recorded 2026-10-11.
 | D299 | Tables only when they help: enforcement | **Owner (2026-11-30: "go with your recommendations"): (a)** a comparison of two figures may still be drawn as a chart; the rule stays a prompt rule (single figures and short lists in the text). The eval's `data: none` accepts a two-row table (`EvalScorer`). |
 | D300 | Pushing the FE branches | **Owner:** our CS-1362 commits are pushed to `feature/CS-1362-dashboard-ask-caboodle` in `caboodle.web` and `caboodle.admin` (the FE team's branch; fast-forward only). |
 | D301 | The admin panel's Ask menu and Platform Staff | **Owner:** hidden (menu and routes) from Platform Staff who aren't platform admins; the backend refuses them already (D250). |
+| D302 | Approving guide entries in the admin panel | **Owner (2026-12-11: "go with B"):** each entry on the Caboodle Guide screen has **Approve** or **Back to draft**. The decision is saved in `Intelligence.AskGuideReviews` (migration `AddAskCaboodleGuideReviews`; no grant to Ask Caboodle's logins) and `PUT askcaboodleadmin/guide/{key}/review` (platform admins only). The AI reads it on the next question (cached a minute on other servers). An approval holds while the entry's text, names, audience, steps and related entries hash the same; back to draft holds until someone approves again. A decision in the panel overrides `guide.yaml`'s status; the text stays in code. The screen shows who decided and when. Tests: `AskGuideReviewTests` (12). |
 
 ### 7.1 Demo track — dropped 2026-10-12 (D3), kept for history
 
