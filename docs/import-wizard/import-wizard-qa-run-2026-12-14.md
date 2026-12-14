@@ -63,12 +63,16 @@ All passed after the fixes. The KeHE, UNFI and Threshold files were made from lo
 | Repo | Branch | Commits |
 |---|---|---|
 | caboodle.backend | `fix/CS-1276-import-wizard-qa` from `origin/develop` | `97a293692`, `a0afda219`, `f9aaf8a39`, `cb17ac535`, `4abb16317`, `7c2067d42`, `2bb0d028c`, `8139ef6e2` |
-| caboodle.web | `fix/CS-1276-import-wizard-qa` from `origin/develop` | `8c2fe424`, `2236588f`, `16185313` |
-| caboodle.admin | `fix/CS-1276-import-wizard-qa` from `origin/develop` | `85d30da`, `91c3af7`, `8e1e07d`, `cd06bcc` |
+| caboodle.web | `fix/CS-1276-import-wizard-qa` from `origin/develop` | `8c2fe424`, `2236588f`, `16185313`, `b1961f77` |
+| caboodle.admin | `fix/CS-1276-import-wizard-qa` from `origin/develop` | `85d30da`, `91c3af7`, `8e1e07d`, `cd06bcc`, `5277b1e` |
+
+The same branch also carries the CS-1362 fix for pinned reports (web `b1961f77`, admin `5277b1e`). It is on this branch so that one pull request per repo takes everything into develop.
+- **Before the fix:** a pinned report with many rows cut the extra rows off, and nothing scrolled.
+- **After the fix:** the table scrolls inside its card, and its header and totals rows stay in view.
 
 **Tests:**
 - **BE:** the full suite and the database tests passed (section 8).
-- **Web:** the 15 suites that touch these files passed (150 tests), and lint is clean.
+- **Web:** the 15 suites that touch these files passed (150 tests), and lint is clean. The pinned-report fix passed the 10 Ask suites (192 tests). It is not yet checked in the running app.
 - **Admin:** `tsc` and lint are clean. Admin has no test runner.
 
 ## 7. State left on caboodle_iw
