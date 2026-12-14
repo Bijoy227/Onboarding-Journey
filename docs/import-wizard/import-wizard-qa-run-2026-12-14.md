@@ -2,7 +2,7 @@
 
 A local test of the two imports brands will use, **Distributor Sales Records** (KeHE, UNFI, another distributor) and **Retail Sales Records** (retailer portals), before QA tests staging. It ran on `caboodle_iw` with the three `*-distributor-sources` worktrees, in admin, a brand's window and a brokerage's window.
 
-**Result:** both reported bugs are fixed. The run found 9 more bugs, all fixed. Everything is committed locally on `fix/CS-1276-import-wizard-qa` in the three repos (15 commits); **nothing is pushed**. Five points below need a decision from the owner.
+**Result:** both reported bugs are fixed. The run found 9 more bugs, all fixed. Everything is on `fix/CS-1276-import-wizard` in the three repos (17 commits with the CS-1362 pinned-reports fix), pushed on 2026-12-14 with PRs to develop: backend #1013 (Ornov, Efti), web #847 and admin #247 (Efti). Merge and deploy the three together. Five points below need a decision from the owner.
 
 ## 1. The two reported bugs
 
@@ -58,15 +58,17 @@ All passed after the fixes. The KeHE, UNFI and Threshold files were made from lo
 - A messy file's example under a field can come from a row the import skips (a "Region 1" heading shown as the Customer Number example). Cosmetic.
 - caboodle.web `tsc` reports 2,809 errors, all in test files (jest-dom matcher types; L43). None are in app code.
 
-## 6. Commits (local, not pushed)
+## 6. Commits and PRs
 
 | Repo | Branch | Commits |
 |---|---|---|
-| caboodle.backend | `fix/CS-1276-import-wizard-qa` from `origin/develop` | `97a293692`, `a0afda219`, `f9aaf8a39`, `cb17ac535`, `4abb16317`, `7c2067d42`, `2bb0d028c`, `8139ef6e2` |
-| caboodle.web | `fix/CS-1276-import-wizard-qa` from `origin/develop` | `8c2fe424`, `2236588f`, `16185313`, `b1961f77` |
-| caboodle.admin | `fix/CS-1276-import-wizard-qa` from `origin/develop` | `85d30da`, `91c3af7`, `8e1e07d`, `cd06bcc`, `5277b1e` |
+| caboodle.backend | `fix/CS-1276-import-wizard` from `origin/develop` | `97a293692`, `a0afda219`, `f9aaf8a39`, `cb17ac535`, `4abb16317`, `7c2067d42`, `2bb0d028c`, `8139ef6e2` |
+| caboodle.web | `fix/CS-1276-import-wizard` from `origin/develop` | `8c2fe424`, `2236588f`, `16185313`, `b1961f77` |
+| caboodle.admin | `fix/CS-1276-import-wizard` from `origin/develop` | `85d30da`, `91c3af7`, `8e1e07d`, `cd06bcc`, `5277b1e` |
 
-The same branch also carries the CS-1362 fix for pinned reports (web `b1961f77`, admin `5277b1e`). It is on this branch so that one pull request per repo takes everything into develop.
+The same branch also carries the CS-1362 fix for pinned reports (web `b1961f77`, admin `5277b1e`). It is on this branch so that one pull request per repo takes everything into develop. The branch was first named `fix/CS-1276-import-wizard-qa`.
+
+**PRs to develop:** caboodle.backend #1013 (reviewers Ornov, Efti), caboodle.web #847 and caboodle.admin #247 (reviewer Efti).
 - **Before the fix:** a pinned report with many rows cut the extra rows off, and nothing scrolled.
 - **After the fix:** the table scrolls inside its card, and its header and totals rows stay in view.
 
