@@ -1,6 +1,6 @@
 # Import Wizard: QA test guide (staging)
 
-**For:** QA, testing on staging · **Written:** 2026-12-19 · **Staging build:** the 2026-12-17 deploy (backend PR #1020, web #863, admin #256)
+**For:** QA, testing on staging · **Written:** 2026-12-19, updated the same day after an internal run as admin, brand user and brokerage user · **Staging build:** the 2026-12-17 deploy (backend PR #1020, web #863, admin #256)
 
 The Import Wizard takes a sales file in whatever layout it comes in. The person checks how each column is read (the **recipe**) and sees a **preview**. Nothing is saved until they press **Import**.
 
@@ -24,6 +24,11 @@ The Import Wizard takes a sales file in whatever layout it comes in. The person 
 ## 2. Setup
 
 > **Warning: an import replaces data.** A Distributor Sales Records import replaces that brand's sales for that distributor and month. A Retail Sales Records import replaces the weeks it covers. Use a test brand, or months that have no data.
+
+> **Warning: a Distributor Sales Records import also changes item statuses, and deleting the rows doesn't undo it.** After every KeHE or UNFI save, the first time an item sells at a banner it becomes **Active** there (Retail Item Status). The Regional Target page's Active figures move with it.
+> - In the internal run, importing three **2024** months for a brand whose data starts in 2025 made **60 Not Active items Active**, dated 2024. Regional Target went from 179 to 190 Active banners. Replacing or deleting the rows left the statuses as they were; a developer had to restore them.
+> - On staging, **use a test brand**, never a real brand's catalog.
+> - Before testing, ask a developer whether the first-sale backfill (`POST distributorsalesreports/first-sales/backfill`) has run on staging. Without it, importing **any** past month counts as a first sale.
 
 ### Accounts
 
@@ -112,7 +117,7 @@ Prepare these files for the test brand. Use UPCs that are in the brand's catalog
 | DSR-06 | Brand user | Drop the file whose name names another month | A warning chip: "The file name says *Month Year*" |
 | DSR-07 | Brand user | **UNFI** → the Sales Detail `.xlsx` | Row 3 is found as the header row, and most fields are matched by name (13 of 17 in the internal run) |
 | DSR-08 | Brand user | **UNFI** → the page layout `.csv` | 14 of 17 fields are matched by name |
-| DSR-09 | Brand user | **Threshold** → the workbook with one sheet per month | A problem asks for the report period to come from the **sheet name**. After that, only the chosen month is imported; the other sheets' rows are left out and counted |
+| DSR-09 | Brand user | **Threshold** → the workbook with one sheet per month | A problem asks for the report period to come from the **sheet name**. After that, only the chosen month is imported; the other sheets' rows are left out and counted. **Known bug (section 9):** if a saved recipe applies, the Preview can show 0 to import with "The recipe is for sheet 'APRIL2026', but sheet 2 in this file is 'MAR2024'." |
 | DSR-10 | Brand user | The file with more than 10% of rows missing their UPC | Import is blocked. The message names the most common reason (here, the missing UPC) and how many rows have it |
 | DSR-11 | Platform admin | Import Wizard → Upload → Distributor Sales Records → For **A brand** → the test brand → **KeHE** → file | The Preview says "For *Brand* · …". The tick reads "Replace *Brand*'s *Month Year* KeHE data". The import's drawer in the list shows saved and waiting rows, with a link to **Unmapped Data** |
 | DSR-12 | Platform admin, then brand user | Admin: For **All brands (save the recipe only)** → KeHE → file → **Save recipe**. Then, as the brand user, upload a KeHE file in the same layout | Admin: "The recipe is saved for every brand to use; nothing is imported." Brand: the recipe is used by itself, tagged **Caboodle**, read only ("Saved by the Caboodle team for this distributor…") |
@@ -128,7 +133,7 @@ Prepare these files for the test brand. Use UPCs that are in the brand's catalog
 | RS-02 | Brand user | Retail Sales Report → **Upload** → pick the portal (if there are several) → the two-week file | UPC and Product Description are required; Period (or Period End with Period Length) is read. The Preview shows the portal, the weeks, and totals in the portal's currency. A total the file has no column for isn't shown (no **$0.00**). Import shows **Sent / Saved / Replaced**. **Retail Sales Report** shows the weeks |
 | RS-03 | Brand user | Upload the file with one week changed | A replace line, and Import waits for its tick. Afterwards the changed week shows the new figures and the other weeks are unchanged |
 | RS-04 | Brand user | Retail Sales Report → **Saved data** → delete the upload | The upload is gone and the report follows |
-| RS-05 | Brand user | The file with only a week-ending date | Map the date as **Period End** and give **Period Length** (for example "1 week") for the whole file. Imports as weekly rows |
+| RS-05 | Brand user | The file with only a week-ending date | Map the date as **Period End**. Under **more fields**, set **Period Length** to *Fixed value* → "1 week". Imports as weekly rows. Rows whose sales are all 0 are skipped with "Every sales figure is blank or 0, last year's included." |
 | RS-06 | Brokerage user | In the test brand, repeat RS-02 | Works the same |
 | RS-07 | Platform admin | Set the portal **inactive** in Data Sources | The portal is no longer offered in the wizard. Its saved sales stay in the report |
 
@@ -142,7 +147,9 @@ Prepare these files for the test brand. Use UPCs that are in the brand's catalog
 
 ## 7. Claude (optional, costs money)
 
-A clean file costs under a cent per call. A messy one costs about 3 cents.
+A clean file costs under a cent per call. A messy one costs more: in the internal run, a 300-row UNFI workbook with title rows took 2 calls and cost **$0.19**. Keep the monthly budget small.
+
+Use **made-up files** only: a messy file's rows are sent to Claude.
 
 **Setup:**
 - Turn **Claude** on.
@@ -185,6 +192,24 @@ These are known and wait for a decision from the product owner.
 | A brand's Saved recipes list doesn't show Caboodle's team recipes | They still apply, read only, tagged "Caboodle" |
 | A saved recipe asks for Period Length again on every file | A value given for the whole file isn't kept in a saved recipe. A fixed value is kept |
 | A field's example on a messy file comes from a row the import skips | Cosmetic |
+
+### Found in the internal run on 19 Dec: reported, don't file again
+
+| ID | What you'll see | Where |
+|---|---|---|
+| F-01 | **Threshold:** a saved recipe for a workbook with month-named sheets can't be used for the next workbook. The Preview shows 0 to import and "The recipe is for sheet 'APRIL2026', but sheet 2 in this file is 'MAR2024'." Picking the sheet in the table drawer and pressing Apply doesn't fix it. Only editing the sheet name in the recipe's JSON does | DSR-09 |
+| F-02 | Retail: when Period End is mapped but Period Length isn't, the Recipe step doesn't ask for it. The first Preview then rejects every row with "Period Length is required with Period End" | RS-02, RS-05 |
+| F-03 | The sheet question reads "Which sheet holds your distributor sales records (unfi)?", with the distributor in lower case | DSR-07 |
+| F-04 | Before the first Preview, an `.xlsx` import's header says "1 row". After the Preview it shows the real count | DSR-07 |
+| F-05 | Month and Year must be given even when the file's Report Period is mapped and holds one month | DSR-01 |
+| F-06 | **Admin:** a Caboodle team recipe applied to a brand's file is tagged "Other organization" (the brand sees "Caboodle") | DSR-11 |
+| F-07 | **Admin Settings:** Distributor Sales Records and Retail Sales Records are labelled "Brand pages only", although admins can import them for a brand. "Category reviews" is listed twice | Setup |
+| F-08 | **Admin's import list:** Everyone shows only the platform team's imports. Brand and brokerage users' imports are under **Usage & settings → Imports** | UI-05 |
+| F-09 | **Retail Sales Report:** a week from a file with no last-year columns counts as $0 last year, so the growth figure is overstated (+71% with that week saved, +41% without it) | RS-05 |
+| F-10 | **Retail Sales Report:** Sales by Product shows Brand and Category as "—" when the newest upload had no such columns, although older uploads had them | RS-05 |
+| F-11 | **Claude, UNFI Sales Detail:** Claude mapped Chain to the *Chain Name* column, which was blank, and put it under "Not sure, please check". Check what it picks before importing | CL-03 |
+
+**Tip:** Import, Cancel import, Saved data's Delete and a recipe's Archive each ask for confirmation in a small pop-up next to the button, not in a dialog.
 
 ## 10. Not on staging yet
 
