@@ -13,6 +13,8 @@ Path keys used below (all under `caboodle/src/` in the backend repo):
 
 "Verified" means checked by reading the code and, where marked, by running it. "Reported" means found by the code read but not re-checked by a second reading.
 
+**Update, 18 Dec 2026: the small fixes are made (§7).** A3, A4, A5, A6, A7 and C6 are fixed on backend branch `fix/distributor-sales-upload-fixes` and web branch `fix/distributor-sales-upload-fixes`. Neither branch is pushed. The medium fixes and the decisions in §5 are still open.
+
 ---
 
 ## 1. The ways in
@@ -62,27 +64,27 @@ There are more than three. All KeHE/UNFI paths end in the same save core (`SDH.S
 - Two runs (sync + upload, wizard + page, two wizard sessions) can each delete and then each insert, which doubles the month.
 - Today only `WorkerCount: 1` per API server prevents it.
 
-**A3. UNFI page: "Chain Name" is ignored, so the retailer is saved blank. Verified by running CsvHelper.**
+**A3. UNFI page: "Chain Name" is ignored, so the retailer is saved blank. Verified by running CsvHelper. Fixed (§7).**
 - The code is `Chain = record.Chain?.Trim() ?? record.ChainName?.Trim()` (`IJS:2146`).
 - The template marks "[*] Chain Name" required and "Chain" optional. But CsvHelper returns a blank "Chain" cell as `""`, not null, so Chain Name is never used.
 - A file without a "Chain" column fails outright (`HeaderValidationException`).
 - Result: rows with no retailer, which go to Unmapped or take the store's retailer.
 
-**A4. KeHE/UNFI pages: a row with a blank month is saved as January 2000. Verified.**
+**A4. KeHE/UNFI pages: a row with a blank month is saved as January 2000. Verified. Fixed (§7).**
 - The code is `GetKeHEImportMonthKey` → `(January, 2000)` (`IJS:1019-1023`). The validator rejects only a non-blank bad month (`IJS:1110`).
 - January 2000 is then replaced with those rows, and their first sale is fixed at 2000-01.
 
-**A5. Distributor Sales Records page: nothing catches a wrong month. Reported.**
+**A5. Distributor Sales Records page: nothing catches a wrong month. Reported. Fixed (§7).**
 - Month and year come only from the picker. The year defaults to the current year, and the month has no rule (`StartDistributorReportFileImportRequest.cs:21-36`).
 - Example: on 5 Jan 2027 someone uploads the December file and leaves the year at 2027. The rows are saved as Dec 2027, Dec 2026 stays missing, and Dec 2027 becomes the brand's "latest month" for the New Placements cards.
 - The KeHE file carries `DateRangeSelected`, but nothing compares it with the picked month. The wizard does this check; the page doesn't, and it shows no "this replaces …" confirmation.
 
-**A6. Bracketed negatives. Verified.**
+**A6. Bracketed negatives. Verified. Fixed (§7).**
 - `RemoveSpecialCharacters` strips `(` and `)`, so a credit of "(12.50)" is saved as **+12.50**. This covers KeHE cost (`SDH:804`) and UNFI dollars, on the sync and the pages.
 - In a typed decimal column (UNFI Cases Shipped on paths 1-2), "(2)" makes CsvHelper fail **the whole file**. On the sync that happens after the delete (A1). "1,234" reads correctly.
 - Other sources read "(12.50)" as −12.50 and skip the row.
 
-**A7. Renaming a product renames sales rows of every brand with that UPC. Verified.**
+**A7. Renaming a product renames sales rows of every brand with that UPC. Verified. Fixed (§7).**
 - `SDH:2329-2347` (`PropagateProductNameChangeByUpcAsync`) updates the KeHE, UNFI and sales tables `WHERE "UPC" = @upc`, with no brand filter.
 
 **A8. The rebuild endpoint corrupts every brand's KeHE/UNFI sales if anyone calls it. Verified.**
@@ -136,7 +138,7 @@ All of these were run on Postgres (§4) except B6 and B7.
 | C3 | **Customer Number:** the wizard requires it for other sources (`DistributorSalesSourceImportTarget.cs:41-45`), but the job doesn't. Rows with a blank number are dropped (up to 10%) or block the import. KeHE/UNFI don't require theirs. | Verified (wizard side) |
 | C4 | **A source file whose rows were all left out** doesn't replace the month, even though the person ticked "replace". KeHE/UNFI always replace. | Reported |
 | C5 | **Row errors:** they never reach the import job. The job shows Done, errored rows count as successes, and they are not in the error file (`IJS:531-565`). The KeHE/UNFI pages mark their sync run Succeeded even with errors. The sync marks the run Failed if any one row errored, although the rest saved. | Reported |
-| C6 | **A failed upload leaves its sync run "running"** (the catch fails only the job, `IJS:305-309`). Store clean-up then sees a running sync and is blocked for the guard window. **Locally: 3 UNFI upload runs stuck since 16 Sep 2026.** | Verified |
+| C6 | **A failed upload leaves its sync run "running"** (the catch fails only the job, `IJS:305-309`). Store clean-up then sees a running sync and is blocked for the guard window. **Locally: 3 UNFI upload runs stuck since 16 Sep 2026.** **Fixed (§7)** for new failures; runs already stuck stay as they are. | Verified |
 | C7 | **KeHE/UNFI page "Remove"** deletes only the raw KeHE rows (`DeleteKeHeRecordsRequest.cs:40`). Distributor Sales, mapped, unmapped and first-sale rows stay, so the DSR page still shows what the KeHE page removed. | Verified |
 | C8 | **A re-sync or re-upload throws away the month's Unmapped decisions** (Ignored, Review later, partly resolved); they come back as new (`SDH:2040-2060`). | Reported |
 | C9 | **Ignore flags set on rows already in sales** are not read by the reports, the claim or the cards. | Reported |
@@ -147,7 +149,7 @@ All of these were run on Postgres (§4) except B6 and B7.
 ### D. Minor
 - The sync summary email goes to a hard-coded `admin@caboodle.com` with brand name "Brand" (`DSJ:359-367`).
 - The wizard deletes its generated file when the import ends, so the sync run's file link stops working.
-- KeHE cost is read as float, then turned into decimal, which loses cents above about $100k on one row.
+- KeHE cost is read as float, then turned into decimal, which loses cents above about $100k on one row. Fixed for the sales row by the A6 change (§7); the raw KeHE tables still store a float.
 - The page upload shows CsvHelper's technical text on a header mismatch.
 - An unsupported provider leaves the job Processing.
 - Outside this audit: `appsettings.Production.json` and `appsettings.Staging.json` in the repo hold database passwords (known: the staging pipeline passes only the environment name).
@@ -178,7 +180,7 @@ Each "upload" runs the same replace delete as the save core, then inserts the ro
 
 ## 5. Suggested order
 
-**Small, safe fixes:**
+**Small, safe fixes (done 18 Dec 2026, §7):**
 - Brand filter on the product rename (A7).
 - UNFI Chain / Chain Name (A3).
 - Refuse a blank month on the KeHE/UNFI pages (A4).
@@ -204,3 +206,39 @@ Each "upload" runs the same replace delete as the save core, then inserts the ro
 ## 6. Left in place for this audit
 - Backend worktree `caboodle.backend-dsr-audit` (detached at `2805c8a53`). It holds one uncommitted test file, `caboodle/tests/API.Test/Audit/DsrFirstSaleScenarioTests.cs`, the §4 run. Never commit it.
 - Local database `caboodle_iw_dsr`: a copy of `caboodle_iw` migrated to develop (240 migrations) with the synthetic 2031 rows. Safe to drop.
+
+---
+
+## 7. Small fixes made (18 Dec 2026)
+
+Backend branch `fix/distributor-sales-upload-fixes` (worktree `caboodle.backend-dsr-fixes`), from develop `2805c8a53`. Web branch `fix/distributor-sales-upload-fixes` (worktree `caboodle.web-dsr-fixes`), from develop `2c078692`. One commit per fix. Nothing is pushed. The admin app has no Distributor Sales Records upload, so it has no change.
+
+| Gap | What changes | Commit |
+|---|---|---|
+| A3 | The UNFI page upload uses Chain when it has a value, otherwise Chain Name, so files with only Chain Name keep their retailer and existing alias matches stay the same. A file with no "Chain" column now reads. | BE `69187f743` |
+| A4 | On the KeHE and UNFI pages, a row with a blank month or date goes to the error file ("… is required") instead of being saved as January 2000. Skipped zero-quantity rows are still counted, whatever their month. | BE `e1c3ee9b2` |
+| C6 | When the delete or the save throws, the upload marks its sync run Failed with the error, so the run stops counting as running. This covers the Distributor Sales Records page, the KeHE and UNFI pages (only the month that failed; earlier months stay Succeeded) and other distributors. If the run can't be updated, the job still fails with the original error. | BE `8575e98ca` |
+| A6 | "(12.50)", "$(12.50)" and "12.50-" are negative in every KeHE and UNFI save: KeHE current and prior year cost (raw, mapped, unmapped and sales rows), UNFI sales dollars (all four tables) and UNFI page cases. This uses the other distributors' rule (`DistributorSourceRowRules.TryReadNumber`) through a new `DistributorAmount`. Any value that rule can't read is read the old way, so no value that used to read is lost. A bracketed number in a typed UNFI column (Cases Shipped, Average Cases Shipped, Weight) is now read as negative instead of failing the file. KeHE sales dollars are no longer rounded through a float. | BE `37181f2ab` |
+| A7 | Renaming a product updates only that brand's KeHE, UNFI and sales rows with the UPC. The old method stays, so a rename job queued before the release still runs; it can be removed after the release. | BE `c8ddd0f18` |
+| A5 | The page's start request refuses an invalid month or a month after the current one (UTC). On a KeHE upload, if the file's DateRangeSelected names another month than the one picked, the job fails before anything is replaced, with: "The file's DateRangeSelected is for October 2026, not November 2026. Nothing was saved: pick the month the file is for and upload again." A value that isn't a month is ignored. A file without the column (the wizard's generated file) is not checked. UNFI's Sales Details report has no date column, so it can't be checked. | BE `ec9dd12aa`, `191ad043c` |
+| A5 (web) | The upload form starts with no year. The year picker stops at the current year. Months after the current month are disabled, and changing the year clears a month that becomes a future one. Month has an info icon: "The upload replaces the sales already saved for that distributor and month." | Web `2520f0e3` |
+
+**Tests:**
+- New and updated tests for each fix.
+- The backend solution builds. The changed source files have no new warnings.
+- Backend test projects, all passing:
+
+  | Project | Passed | Skipped |
+  |---|---|---|
+  | Infrastructure | 1,803 | 2 |
+  | DataHub | 3,541 | 18 |
+  | DataUpload | 650 | 0 |
+  | ProductSpecs | 266 | 0 |
+
+- Web: the five Distributor Sales suites pass (39 tests). Lint and type check are clean on the changed files.
+
+**Not checked:** a browser run of the form, or a real upload through the API against a database. The tests mock the database for these paths.
+
+**At release:**
+- Sync runs that are already stuck stay "running": 3 locally, and staging and production are unknown. To find them, look for runs at status 0-10 with no `CompletedOn` that are older than a day, then mark them Failed. That needs the owner's go-ahead per environment.
+- The frontend uses the browser's local month and the backend uses the UTC month. So for a few hours on the 1st, a user ahead of UTC can pick a month the backend refuses. The backend then shows its message.
