@@ -89,7 +89,7 @@ F-01 to F-11 are listed with their wording in the QA guide, §9. In order of wei
 
 | ID | Finding | Kind |
 |---|---|---|
-| F-01 | Threshold recipes for month-named sheets can't be reused on the next workbook | Bug |
+| F-01 | Threshold recipes for month-named sheets can't be reused on the next workbook. **Fixed afterwards** on `feature/CS-1963-sales-prospect-report` (backend `31e518e2b`, web `4066344d`, admin `6d3f086`; not pushed): a renamed sheet with the same columns is read with a note, other columns stop with what differs, the month check reads this file's sheet name, and Apply in the table drawer takes this file's sheet name. Checked with the real pair: the recipe made on sheet APRIL2026 (from the MAR26-MAY26 workbook) on the FEB24-APR24 workbook reads 303 rows, 100 to import, 203 left out (February, April), with the note "The recipe was made on sheet 'APRIL2026'. Sheet 2 in this file is 'MAR2024', and its columns are the same, so it is read." These are the numbers the hand-edited recipe gave. Not re-run in the browser | Bug |
 | F-02 | Retail: a missing Period Length isn't flagged until the Preview rejects every row | Usability |
 | F-09 | Retail Sales Report: weeks with no last-year columns count as $0 last year, so growth is overstated | Report |
 | F-10 | Retail Sales Report: Brand and Category go blank when the newest upload lacks them | Report |

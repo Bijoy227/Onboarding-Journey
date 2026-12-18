@@ -4,6 +4,8 @@
 
 **Not on staging yet.** The branches are `feature/CS-1963-sales-prospect-report` in the backend, web and admin repos, and no PR is open. Use this guide once they are deployed to staging. What was already checked locally on 19 Dec is in [the run report](sales-prospect-report-qa-run-2026-12-19.md).
 
+The same branch also carries the Ask Caboodle fixes of 19 Dec ([their QA guide](../ask-caboodle/ask-caboodle-qa-guide-jira-fixes-2026-12-19.md)) and the Import Wizard fix F-01 (Threshold recipes, see the Import Wizard QA guide).
+
 ---
 
 ## 1. What the report is
@@ -112,7 +114,7 @@ Open the brand → Reports → Sales Prospect Report → **DC Tracking**.
 - yearly = weekly × 52
 - Weeks = the days of the months the brand has sales from that distributor ÷ 7. Twelve full months = 365 ÷ 7 = 52.14.
 - With no sales at this DC, the product uses all of the distributor's DCs. With none at all, there is no projection.
-- **Known bug P-01 (section 8):** the figure on screen is lower than this for many products.
+- **P-01, fixed after the local run:** a store whose cases for the product add up to 0 or less no longer counts as buying it. KeHE POD files list many such stores, so check at least one product that has them. The screen must follow the rule above. Before the fix, Red Ripe Strawberry at ROM showed 0.0925 a week instead of 0.1695.
 
 ## 6. Regional Target
 
@@ -166,7 +168,6 @@ Run locally from the brand's side only: SIDE-02 and SIDE-03 passed, using target
 
 | ID | What you'll see | Status |
 |---|---|---|
-| P-01 | **DC Tracking projections are too low for many products.** The figure divides by every store with a row for the product, including stores whose cases add up to 0 or less, instead of only the stores that bought it. KeHE POD files list many such stores. At one DC, one product's yearly projection showed **4.81 cases** where the rule gives **8.82** (224 of 493 stores had bought nothing) | Bug, reported to development |
 | P-02 | The **Add Stores** picker can show near-duplicate Store List entries at the same address (for example "ATLAS VALLEY PURVEYORS 10206" and "ATLAS VALLEY PURVEYORS 10206 I LAFAYETTE"). Pick the one the sales rows use | Store List data |
 | P-03 | A CSV row with a **mistyped DC code** creates a new DC instead of being refused | As designed: "A DC that doesn't exist yet is created." Check the result's "DC created" count |
 | P-04 | "Added by … on *date*" and "Changed on *date*" in the target editor show the UTC date, which can be a day off from local time | Display |

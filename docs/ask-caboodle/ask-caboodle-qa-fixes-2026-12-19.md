@@ -19,6 +19,8 @@ Branch `fix/CS-1362-ask-caboodle-qa` in all three repos, from `origin/develop` (
 
 Eval report: BE `9da718f88`.
 
+**Merged into `feature/CS-1963-sales-prospect-report`** later on 19 Dec, so one branch holds everything (the CS-1963 front-end branches follow staging): BE merge `155f3783b`, web `b3bef37c`, admin `514f58d`. The merges were clean and brought only these commits. Not pushed. The QA guide for these tickets is [ask-caboodle-qa-guide-jira-fixes-2026-12-19.md](ask-caboodle-qa-guide-jira-fixes-2026-12-19.md).
+
 ## How it was checked
 
 **Tests**

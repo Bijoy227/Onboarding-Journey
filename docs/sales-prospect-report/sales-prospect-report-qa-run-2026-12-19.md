@@ -31,7 +31,9 @@ QA guide: [sales-prospect-report-qa-guide.md](sales-prospect-report-qa-guide.md)
 | Alphonso Mango | 2,183 | 266 | 290 | 0.1574 | 0.1444 |
 | Red Ripe Strawberry | 2,378 | 269 | 493 | 0.1695 | 0.0925 |
 
-The cause is in `DcTrackingSql.ProductRatesQuery`. `DcStores` and `AllStores` count every distinct store identity on the product's rows, including stores whose cases add up to 0 or less. KeHE POD files list stores with zero cases. The handoff and the API contract say "÷ the DC's stores buying it". The fix would count a store only when its summed cases are above 0, as the cards do. **Not fixed; waiting for the owner's go-ahead.**
+The cause is in `DcTrackingSql.ProductRatesQuery`. `DcStores` and `AllStores` count every distinct store identity on the product's rows, including stores whose cases add up to 0 or less. KeHE POD files list stores with zero cases. The handoff and the API contract say "÷ the DC's stores buying it". The fix would count a store only when its summed cases are above 0, as the cards do.
+
+**Fixed afterwards on 19 Dec** (backend `7cc1eea73` on `feature/CS-1963-sales-prospect-report`, not pushed). The projection's store counts and each product's active stores now count a store only when its cases for the product add up to more than 0. A new database test works out the rate for every product at ROM by the documented rule, separately, and compares it with the code: 28 products, 12 of them with such stores, all equal (Alphonso Mango 0.1574). SalesProspect tests: 71 passed.
 
 ## 2. Regional Target
 
